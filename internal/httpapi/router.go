@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/oscarprdev/my-skills-directory/backend/internal/agent"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
@@ -18,6 +19,11 @@ type Deps struct {
 	Catalog       *catalog.Store
 	Installer     *install.Installer
 	AllowedOrigin string
+
+	Creator         *agent.Agent
+	Sessions        *agent.Sessions
+	CreatorEnabled  bool
+	CreatorProvider string
 }
 
 type server struct {
@@ -44,6 +50,18 @@ func NewRouter(d Deps) http.Handler {
 			r.Patch("/meta", s.updateSkillMeta)
 			r.Get("/install.sh", s.installScript)
 			r.Get("/archive.tar.gz", s.archive)
+		})
+	})
+
+	r.Route("/api/creator", func(r chi.Router) {
+		r.Get("/status", s.creatorStatus)
+		r.Post("/sessions", s.createSession)
+		r.Route("/sessions/{id}", func(r chi.Router) {
+			r.Get("/", s.getSession)
+			r.Delete("/", s.deleteSession)
+			r.Get("/files/*", s.getDraftFile)
+			r.Post("/messages", s.postMessage)
+			r.Post("/save", s.saveDraft)
 		})
 	})
 

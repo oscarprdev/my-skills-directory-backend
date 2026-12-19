@@ -45,6 +45,9 @@ type Session struct {
 // Workspace returns the draft folder of the session.
 func (s *Session) Workspace() *Workspace { return s.workspace }
 
+// Busy reports whether the agent is currently handling a message.
+func (s *Session) Busy() bool { return s.busy.Load() }
+
 // Snapshot is the state the UI needs to render or restore a session.
 type Snapshot struct {
 	ID         string        `json:"id"`
