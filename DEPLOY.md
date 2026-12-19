@@ -61,6 +61,17 @@ This monorepo contains a Go backend API and a Next.js frontend. Deploy both to R
 
 After pushing to GitHub, Railway will automatically redeploy both services.
 
+### Adding or updating skills
+
+1. Import a skill in the UI (from GitHub or by uploading a folder)
+2. Commit and push:
+   ```bash
+   git add skills/
+   git commit -m "add: skill-name"
+   git push origin main
+   ```
+3. Railway redeploys the backend with the new skill files
+
 ## Troubleshooting
 
 - **Backend won't build:** Ensure `go.mod` has the correct Go version and toolchain is pinned
