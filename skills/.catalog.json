@@ -1,20 +1,37 @@
 {
   "skills": {
     "conventional-commits": {
-      "category": "Git & Workflow",
-      "tags": ["git", "commits"]
+      "category": "Git \u0026 Workflow",
+      "tags": [
+        "git",
+        "commits"
+      ]
+    },
+    "go-code-review": {
+      "category": "Go",
+      "tags": []
     },
     "go-error-handling": {
       "category": "Go",
-      "tags": ["go", "errors", "review"]
+      "tags": [
+        "go",
+        "errors",
+        "review"
+      ]
     },
     "react-testing-library": {
       "category": "Frontend",
-      "tags": ["react", "testing"]
+      "tags": [
+        "react",
+        "testing"
+      ]
     },
     "readme-writer": {
       "category": "Documentation",
-      "tags": ["docs", "onboarding"]
+      "tags": [
+        "docs",
+        "onboarding"
+      ]
     }
   }
 }

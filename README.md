@@ -53,7 +53,7 @@ All settings live in `.env` (see `.env.example`).
 | `DATA_DIR` | `../.data` | Creator drafts |
 | `PUBLIC_URL` | `http://localhost:8787` | Base URL baked into install commands |
 | `PORT` | `8787` | API port |
-| `ALLOWED_ORIGIN` | `http://localhost:3000` | CORS origin for the UI |
+| `ALLOWED_ORIGIN` | `http://localhost:3000` | Extra CORS origins for the UI (comma separated). Any localhost port is always allowed |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8787` | API URL the UI calls |
 
 Relative paths resolve from `backend/`.
