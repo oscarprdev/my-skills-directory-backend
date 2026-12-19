@@ -6,40 +6,19 @@ This monorepo contains a Go backend API and a Next.js frontend. Deploy both to R
 
 1. **Sign up** at [railway.app](https://railway.app) and connect your GitHub account
 2. **Create a new project** from your `oscarprdev/my-skills-directory` repo
+3. Railway auto-detects `docker-compose.yml` and creates two services: `api` and `web`
 
-## Configure Services
+## Configure Environment
 
-### 1. Backend Service
+In Railway dashboard, set these variables:
 
-1. In Railway dashboard, **create a new service** → Select the GitHub repo
-2. Configure:
-   - **Name:** `api`
-   - **Root Directory:** `.` (root)
-   - **Dockerfile Path:** `Dockerfile.backend`
-   - **Port:** `8787`
-   - **Environment Variables:**
-     - `ANTHROPIC_API_KEY`: `sk-...` (your Claude API key)
-     - `PORT`: `8787`
-     - `LOG_LEVEL`: `info`
+**For the `api` service:**
+- `GITHUB_TOKEN`: (optional, for higher GitHub rate limits and private repo access)
 
-3. **Deploy**
+**For the `web` service:**
+- `NEXT_PUBLIC_API_URL`: `https://api-prod.railway.app` (replace with your actual api domain)
 
-4. After deploy, copy the domain: Railway will assign something like `api-prod.railway.app`. You'll need this for the frontend.
-
-### 2. Frontend Service
-
-1. **Create another new service** → Select the same repo
-2. Configure:
-   - **Name:** `web`
-   - **Root Directory:** `.` (root)
-   - **Dockerfile Path:** `Dockerfile.web`
-   - **Port:** `3000`
-   - **Environment Variables:**
-     - `NEXT_PUBLIC_API_URL`: `https://api-prod.railway.app` (the backend domain from step 1)
-
-3. **Deploy**
-
-4. Railway will assign a domain like `web-prod.railway.app`
+Railway assigns domains like `api-prod.railway.app` and `web-prod.railway.app` automatically.
 
 ## After Deployment
 
