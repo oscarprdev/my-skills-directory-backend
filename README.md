@@ -85,6 +85,8 @@ The UI (`web/`) is Next.js 16 with Cache Components. Pages fetch from the API on
 | `PATCH /api/skills/{name}/meta` | Set category and tags |
 | `GET /api/skills/{name}/install.sh` | Install script |
 | `GET /api/skills/{name}/archive.tar.gz` | Skill tarball |
+| `GET /api/categories` | Categories with their skills and install-all commands |
+| `GET /api/categories/{name}/install.sh` | Script that installs every skill of a category (skips ones already installed unless `--force`) |
 | `POST /api/imports/github` | Download a skill folder from a GitHub link and publish it |
 | `POST /api/imports/upload` | Publish a skill folder uploaded from the browser (multipart: `files`, `paths`, plus name, category, tags, overwrite) |
 | `GET /api/creator/status` | Whether the creator is configured |

@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -46,6 +47,87 @@ func (i *Installer) ArchiveURL(name string) string {
 func (i *Installer) Commands(name string) Commands {
 	base := "curl -fsSL " + i.ScriptURL(name) + " | sh"
 	return Commands{Project: base, Global: base + " -s -- --global"}
+}
+
+// CategoryScriptURL is where the install script for every skill of a category is served.
+func (i *Installer) CategoryScriptURL(category string) string {
+	return fmt.Sprintf("%s/api/categories/%s/install.sh", i.baseURL, url.PathEscape(category))
+}
+
+// CategoryCommands returns the install commands for a whole category. The URL is quoted because
+// category names can hold spaces and punctuation.
+func (i *Installer) CategoryCommands(category string) Commands {
+	base := "curl -fsSL " + shellQuote(i.CategoryScriptURL(category)) + " | sh"
+	return Commands{Project: base, Global: base + " -s -- --global"}
+}
+
+// shellQuote wraps s in single quotes so a POSIX shell treats it literally.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// CategoryScript renders a POSIX shell script that installs every named skill of a category.
+// Skills that are already installed are skipped unless --force is given. Skill names are validated
+// upstream, so only the category needs quoting.
+func (i *Installer) CategoryScript(category string, names []string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `#!/bin/sh
+# Installs the %d skills of the %s category from My Skills Directory.
+# Usage: curl -fsSL %s | sh -s -- [--global | --dir <path>] [--force]
+set -eu
+
+TARGET=".claude/skills"
+FORCE=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -g|--global) TARGET="$HOME/.claude/skills" ;;
+    -d|--dir) shift; TARGET="${1:?--dir needs a path}" ;;
+    -f|--force) FORCE=1 ;;
+    -h|--help) echo "usage: install.sh [--global | --dir <path>] [--force]"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+if command -v curl >/dev/null 2>&1; then
+  fetch() { curl -fsSL "$1"; }
+elif command -v wget >/dev/null 2>&1; then
+  fetch() { wget -qO- "$1"; }
+else
+  echo "curl or wget is required" >&2
+  exit 1
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+INSTALLED=0
+SKIPPED=0
+
+install_skill() {
+  skill="$1"
+  url="$2"
+  dest="$TARGET/$skill"
+  if [ -e "$dest" ] && [ "$FORCE" -ne 1 ]; then
+    echo "Skipped $skill: $dest already exists (use --force to replace it)" >&2
+    SKIPPED=$((SKIPPED + 1))
+    return 0
+  fi
+  mkdir -p "$TMP/$skill"
+  fetch "$url" | tar -xzf - -C "$TMP/$skill"
+  mkdir -p "$TARGET"
+  rm -rf "$dest"
+  mv "$TMP/$skill/$skill" "$dest"
+  echo "Installed $skill -> $dest"
+  INSTALLED=$((INSTALLED + 1))
+}
+
+`, len(names), shellQuote(category), i.CategoryScriptURL(category))
+	for _, name := range names {
+		fmt.Fprintf(&b, "install_skill '%s' '%s'\n", name, i.ArchiveURL(name))
+	}
+	b.WriteString("\necho \"Done: $INSTALLED installed, $SKIPPED skipped.\"\n")
+	return b.String()
 }
 
 var scriptTmpl = template.Must(template.New("install").Parse(`#!/bin/sh

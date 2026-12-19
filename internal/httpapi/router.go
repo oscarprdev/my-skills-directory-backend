@@ -57,6 +57,8 @@ func NewRouter(d Deps) http.Handler {
 		})
 	})
 
+	r.Get("/api/categories", s.listCategories)
+	r.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
 	r.Post("/api/imports/github", s.importFromGitHub)
 	r.Post("/api/imports/upload", s.importUpload)
 
