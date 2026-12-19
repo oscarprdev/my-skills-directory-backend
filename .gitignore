@@ -5,11 +5,4 @@
 *.log
 
 # Go
-backend/bin/
-
-# Next.js
-node_modules/
-web/.next/
-web/out/
-web/next-env.d.ts
-*.tsbuildinfo
+bin/

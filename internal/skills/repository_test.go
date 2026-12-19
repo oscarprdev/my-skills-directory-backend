@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 func writeFile(t *testing.T, path, content string) {

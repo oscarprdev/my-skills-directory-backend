@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
 )
 
 func TestInstallEndpoints(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 // ErrInvalidUpload means the files do not look like one folder picked in the browser.

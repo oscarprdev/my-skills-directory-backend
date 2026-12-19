@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 const (

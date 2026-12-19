@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
 )
 
 type categoryResponse struct {

@@ -1,4 +1,4 @@
-module github.com/oscarprdev/my-skills-directory/backend
+module github.com/oscarprdev/my-skills-directory-backend
 
 go 1.26.0
 

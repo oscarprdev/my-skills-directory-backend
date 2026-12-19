@@ -23,13 +23,13 @@ type Config struct {
 
 // Load reads .env files (without overriding real environment variables) and builds a Config.
 func Load() (Config, error) {
-	loadDotEnv(".env", "../.env")
+	loadDotEnv(".env")
 
-	skillsDir, err := absPath(env("SKILLS_DIR", "../skills"))
+	skillsDir, err := absPath(env("SKILLS_DIR", "./skills"))
 	if err != nil {
 		return Config{}, err
 	}
-	dataDir, err := absPath(env("DATA_DIR", "../.data"))
+	dataDir, err := absPath(env("DATA_DIR", "./.data"))
 	if err != nil {
 		return Config{}, err
 	}

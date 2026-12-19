@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 // SkillFile is the entry point every skill folder must contain.

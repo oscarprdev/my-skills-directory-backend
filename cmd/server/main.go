@@ -11,12 +11,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/config"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/httpapi"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/config"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/httpapi"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
 )
 
 func main() {

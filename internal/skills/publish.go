@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 var (

@@ -1,25 +1,13 @@
 -include .env
 export
 
-.PHONY: dev api web test test-api test-web install
+.PHONY: install dev test
 
 install:
-	cd backend && go mod download
-	cd web && pnpm install
-
-api:
-	cd backend && go run ./cmd/server
-
-web:
-	cd web && pnpm dev
+	go mod download
 
 dev:
-	$(MAKE) -j2 api web
+	go run ./cmd/server
 
-test: test-api test-web
-
-test-api:
-	cd backend && go vet ./... && go test ./...
-
-test-web:
-	cd web && pnpm lint && pnpm build
+test:
+	go vet ./cmd/... ./internal/... && go test ./cmd/... ./internal/...

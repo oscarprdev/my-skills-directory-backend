@@ -6,9 +6,9 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
 )
 
 type errorBody struct {

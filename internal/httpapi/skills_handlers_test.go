@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
 )
 
 func seedSkills(t *testing.T) string {

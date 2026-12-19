@@ -13,7 +13,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
 
 // Commands are the copy-paste commands shown next to each skill.
