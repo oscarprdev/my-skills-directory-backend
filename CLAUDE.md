@@ -27,7 +27,7 @@ backend/                     Go API (go.mod pins toolchain go1.27.5)
   internal/skills/           read skill folders, parse SKILL.md, publish drafts
   internal/catalog/          category + tags per skill (skills/.catalog.json)
   internal/install/          install commands, install.sh, tar.gz archives
-  internal/importer/         Source interface; GitHub implementation that downloads a skill folder from a link
+  internal/importer/         Source interface; GitHub download and browser folder upload staging
   internal/llm/              Provider interface; anthropic/ implementation
   internal/webfetch/         fetch docs pages, HTML -> Markdown
   internal/agent/            skill creator: tool-use loop, tools, sessions, draft workspaces

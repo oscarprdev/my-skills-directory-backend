@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,6 +14,14 @@ import (
 	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
+
+// importMeta is what the user chooses while importing, whatever the source.
+type importMeta struct {
+	Name      string
+	Category  string
+	Tags      []string
+	Overwrite bool
+}
 
 type importRequest struct {
 	URL       string   `json:"url"`
@@ -49,23 +59,78 @@ func (s *server) importFromGitHub(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	s.publishImport(w, tmp, fetched.Folder, importMeta{req.Name, req.Category, req.Tags, req.Overwrite})
+}
 
-	name := strings.TrimSpace(req.Name)
+// importUpload publishes a skill folder picked in the browser. The form carries the files under "files"
+// and, in the same order, their relative paths under "paths" (multipart file names lose their folders).
+func (s *server) importUpload(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, importer.MaxUploadBytes+(2<<20))
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, importer.ErrTooLarge)
+			return
+		}
+		writeMessage(w, http.StatusBadRequest, "invalid upload")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	headers := r.MultipartForm.File["files"]
+	paths := r.MultipartForm.Value["paths"]
+	if len(headers) == 0 || len(headers) != len(paths) {
+		writeMessage(w, http.StatusBadRequest, "no files were uploaded")
+		return
+	}
+	files := make([]importer.UploadedFile, len(headers))
+	for i, h := range headers {
+		files[i] = importer.UploadedFile{
+			Path: paths[i],
+			Size: h.Size,
+			Open: func() (io.ReadCloser, error) { return h.Open() },
+		}
+	}
+
+	tmp, err := os.MkdirTemp("", "skill-import-")
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	defer os.RemoveAll(tmp)
+
+	staged, err := importer.Stage(tmp, files)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	s.publishImport(w, tmp, staged.Folder, importMeta{
+		Name:      r.FormValue("name"),
+		Category:  r.FormValue("category"),
+		Tags:      r.MultipartForm.Value["tags"],
+		Overwrite: r.FormValue("overwrite") == "true",
+	})
+}
+
+// publishImport names the downloaded skill, publishes it and records its catalog entry.
+// The name defaults to the SKILL.md frontmatter name, then to the source folder name.
+func (s *server) publishImport(w http.ResponseWriter, dir, folder string, meta importMeta) {
+	name := strings.TrimSpace(meta.Name)
 	if name == "" {
-		raw, _ := os.ReadFile(filepath.Join(tmp, skills.SkillFile))
+		raw, _ := os.ReadFile(filepath.Join(dir, skills.SkillFile))
 		fm, _, _ := skills.ParseSkillMD(raw) // a broken header just falls back to the folder name
-		name = importer.DefaultName(fm.Name, fetched.Folder)
+		name = importer.DefaultName(fm.Name, folder)
 	}
 	if !skills.ValidNewName(name) {
 		writeMessage(w, http.StatusBadRequest, "name must be kebab-case: lowercase letters, digits and single dashes, max 64 characters")
 		return
 	}
 
-	if err := s.Skills.Publish(name, tmp, req.Overwrite); err != nil {
+	if err := s.Skills.Publish(name, dir, meta.Overwrite); err != nil {
 		writeError(w, err)
 		return
 	}
-	if _, err := s.Catalog.Set(name, catalog.Entry{Category: req.Category, Tags: req.Tags}); err != nil {
+	if _, err := s.Catalog.Set(name, catalog.Entry{Category: meta.Category, Tags: meta.Tags}); err != nil {
 		writeError(w, err)
 		return
 	}

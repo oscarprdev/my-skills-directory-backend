@@ -56,6 +56,7 @@ func NewRouter(d Deps) http.Handler {
 	})
 
 	r.Post("/api/imports/github", s.importFromGitHub)
+	r.Post("/api/imports/upload", s.importUpload)
 
 	r.Route("/api/creator", func(r chi.Router) {
 		r.Get("/status", s.creatorStatus)

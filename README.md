@@ -20,6 +20,8 @@ Run them separately with `make api` and `make web`. Without an API key everythin
 
 **Skill detail.** Browse every file of a skill, read SKILL.md rendered, edit its category and tags, copy install commands or download the tarball.
 
+**Import.** The Import button on the overview is a menu: *From GitHub* or *From my computer* (pick a skill folder in the browser, up to 200 files and 20 MB, with a SKILL.md at its top).
+
 **Import from GitHub.** Paste the link to a skill's `SKILL.md` or its folder, for example `https://github.com/oscarprdev/my-prompts/blob/main/src/skills/review/SKILL.md`. The whole folder (references, scripts, assets) is downloaded into your directory. Name defaults to the skill's own name, and you can set category and tags on the way in.
 
 **Creator.** Describe the skill and paste documentation URLs. The agent fetches the pages, checks your existing skills to reuse categories, and writes SKILL.md plus any `references/`, `scripts/` or `assets/` files. The draft preview updates as it writes. Ask for changes in the chat, then save it to the directory. The draft survives page reloads.
@@ -84,6 +86,7 @@ The UI (`web/`) is Next.js 16 with Cache Components. Pages fetch from the API on
 | `GET /api/skills/{name}/install.sh` | Install script |
 | `GET /api/skills/{name}/archive.tar.gz` | Skill tarball |
 | `POST /api/imports/github` | Download a skill folder from a GitHub link and publish it |
+| `POST /api/imports/upload` | Publish a skill folder uploaded from the browser (multipart: `files`, `paths`, plus name, category, tags, overwrite) |
 | `GET /api/creator/status` | Whether the creator is configured |
 | `POST /api/creator/sessions` | Start a draft |
 | `POST /api/creator/sessions/{id}/messages` | Send a message, streams agent events (SSE) |

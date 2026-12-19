@@ -36,7 +36,8 @@ func writeError(w http.ResponseWriter, err error) {
 		writeMessage(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, skills.ErrInvalidName), errors.Is(err, fsutil.ErrUnsafePath),
 		errors.Is(err, skills.ErrMissingSkillFile), errors.Is(err, importer.ErrInvalidURL),
-		errors.Is(err, importer.ErrNotFolder), errors.Is(err, importer.ErrNoSkillFile):
+		errors.Is(err, importer.ErrNotFolder), errors.Is(err, importer.ErrNoSkillFile),
+		errors.Is(err, importer.ErrInvalidUpload):
 		writeMessage(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, importer.ErrRemoteNotFound):
 		writeMessage(w, http.StatusNotFound, err.Error())
