@@ -10,7 +10,6 @@ type LibrarySkill struct {
 	Name        string
 	Description string
 	Category    string
-	Tags        []string
 }
 
 // Library gives the agent read access to the skills already in the directory,
@@ -38,7 +37,7 @@ func (l *repoLibrary) List() ([]LibrarySkill, error) {
 	out := make([]LibrarySkill, 0, len(list))
 	for _, s := range list {
 		meta := l.catalog.Get(s.Name)
-		out = append(out, LibrarySkill{Name: s.Name, Description: s.Description, Category: meta.Category, Tags: meta.Tags})
+		out = append(out, LibrarySkill{Name: s.Name, Description: s.Description, Category: meta.Category})
 	}
 	return out, nil
 }

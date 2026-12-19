@@ -238,7 +238,7 @@ type listSkillsTool struct{ lib Library }
 func (t *listSkillsTool) Spec() llm.ToolSpec {
 	return llm.ToolSpec{
 		Name:        "list_skills",
-		Description: "List the skills already in the user's directory with their category, tags and description. Use it to avoid duplicates and to reuse existing categories.",
+		Description: "List the skills already in the user's directory with their category and description. Use it to avoid duplicates and to reuse existing categories.",
 		InputSchema: schema(`{"type":"object","properties":{}}`),
 	}
 }
@@ -259,7 +259,7 @@ func (t *listSkillsTool) Run(context.Context, json.RawMessage) (Result, error) {
 		if s.Category != "" {
 			categories[s.Category] = true
 		}
-		fmt.Fprintf(&b, "- %s [%s] {%s}: %s\n", s.Name, s.Category, strings.Join(s.Tags, ", "), s.Description)
+		fmt.Fprintf(&b, "- %s [%s]: %s\n", s.Name, s.Category, s.Description)
 	}
 	names := make([]string, 0, len(categories))
 	for c := range categories {
@@ -310,8 +310,8 @@ type setMetadataTool struct{}
 func (t *setMetadataTool) Spec() llm.ToolSpec {
 	return llm.ToolSpec{
 		Name:        "set_metadata",
-		Description: "Propose the directory metadata for the draft: its kebab-case name, a category (reuse an existing one when it fits) and 2-6 short lowercase tags. The user can edit these before saving.",
-		InputSchema: schema(`{"type":"object","properties":{"name":{"type":"string"},"category":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}}},"required":["name","category","tags"]}`),
+		Description: "Propose the directory metadata for the draft: its kebab-case name, and a category (reuse an existing one when it fits). The user can edit these before saving.",
+		InputSchema: schema(`{"type":"object","properties":{"name":{"type":"string"},"category":{"type":"string"}},"required":["name","category"]}`),
 	}
 }
 
@@ -327,7 +327,7 @@ func (t *setMetadataTool) Run(_ context.Context, input json.RawMessage) (Result,
 	if !skills.ValidNewName(in.Name) {
 		return Result{}, fmt.Errorf("name %q must be kebab-case (a-z, 0-9, single dashes), max 64 chars", in.Name)
 	}
-	meta := catalog.Normalize(catalog.Entry{Category: in.Category, Tags: in.Tags})
-	s := &Suggestion{Name: in.Name, Category: meta.Category, Tags: meta.Tags}
+	meta := catalog.Normalize(catalog.Entry{Category: in.Category})
+	s := &Suggestion{Name: in.Name, Category: meta.Category}
 	return Result{Output: "Metadata saved.", Suggestion: s}, nil
 }

@@ -1,37 +1,73 @@
 {
   "skills": {
     "conventional-commits": {
-      "category": "Git \u0026 Workflow",
-      "tags": [
-        "git",
-        "commits"
-      ]
+      "category": "Git & Workflow"
     },
     "go-code-review": {
-      "category": "Go",
-      "tags": []
+      "category": "Go"
+    },
+    "go-concurrency": {
+      "category": "Go"
+    },
+    "go-context": {
+      "category": "Go"
+    },
+    "go-control-flow": {
+      "category": "Go"
+    },
+    "go-data-structures": {
+      "category": "Go"
+    },
+    "go-declarations": {
+      "category": "Go"
+    },
+    "go-defensive": {
+      "category": "Go"
+    },
+    "go-documentation": {
+      "category": "Go"
     },
     "go-error-handling": {
-      "category": "Go",
-      "tags": [
-        "go",
-        "errors",
-        "review"
-      ]
+      "category": "Go"
+    },
+    "go-functional-options": {
+      "category": "Go"
+    },
+    "go-functions": {
+      "category": "Go"
+    },
+    "go-generics": {
+      "category": "Go"
+    },
+    "go-interfaces": {
+      "category": "Go"
+    },
+    "go-linting": {
+      "category": "Go"
+    },
+    "go-logging": {
+      "category": "Go"
+    },
+    "go-naming": {
+      "category": "Go"
+    },
+    "go-packages": {
+      "category": "Go"
+    },
+    "go-performance": {
+      "category": "Go"
+    },
+    "go-style-core": {
+      "category": "Go"
+    },
+    "go-testing": {
+      "category": "Go"
     },
     "react-testing-library": {
-      "category": "Frontend",
-      "tags": [
-        "react",
-        "testing"
-      ]
+      "category": "Frontend"
     },
     "readme-writer": {
-      "category": "Documentation",
-      "tags": [
-        "docs",
-        "onboarding"
-      ]
+      "category": "Documentation"
     }
   }
 }

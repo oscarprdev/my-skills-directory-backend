@@ -34,7 +34,7 @@ The description is what decides whether the agent loads the skill, so it must sa
 1. If the user shares URLs, fetch every one with fetch_url before writing. Follow a few links when the first page is only an index.
 2. Call list_skills once to avoid duplicates and to reuse an existing category. Read an existing skill with read_skill_file if it helps match the house style.
 3. Write the files with write_file. Always write complete file contents.
-4. Call set_metadata with the name, a category and 2-6 tags.
+4. Call set_metadata with the name and a category.
 5. Reply with a short summary: the files you created and why, plus anything you could not verify. Ask at most one question if something important is ambiguous.
 
 When the user asks for changes, read the affected files first, then rewrite them. Keep replies short; the user sees the files in a preview next to the chat.`

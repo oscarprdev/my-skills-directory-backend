@@ -16,17 +16,7 @@ func TestNormalize(t *testing.T) {
 		{
 			name: "collapses whitespace in category",
 			in:   Entry{Category: "  Git   &  Workflow "},
-			want: Entry{Category: "Git & Workflow", Tags: []string{}},
-		},
-		{
-			name: "lowercases, kebab-cases, dedupes and sorts tags",
-			in:   Entry{Tags: []string{"React", "unit tests", "#react", "", "  "}},
-			want: Entry{Tags: []string{"react", "unit-tests"}},
-		},
-		{
-			name: "caps tag count",
-			in:   Entry{Tags: []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"}},
-			want: Entry{Tags: []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t"}},
+			want: Entry{Category: "Git & Workflow"},
 		},
 	}
 	for _, tt := range tests {
@@ -45,15 +35,15 @@ func TestStorePersistsAcrossReopen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open missing file: %v", err)
 	}
-	if got := store.Get("alpha"); got.Category != "" || len(got.Tags) != 0 {
+	if got := store.Get("alpha"); got.Category != "" {
 		t.Fatalf("empty store returned %+v", got)
 	}
 
-	saved, err := store.Set("alpha", Entry{Category: "Go", Tags: []string{"Errors"}})
+	saved, err := store.Set("alpha", Entry{Category: "Go"})
 	if err != nil {
 		t.Fatalf("Set: %v", err)
 	}
-	if !reflect.DeepEqual(saved, Entry{Category: "Go", Tags: []string{"errors"}}) {
+	if !reflect.DeepEqual(saved, Entry{Category: "Go"}) {
 		t.Fatalf("Set returned %+v", saved)
 	}
 

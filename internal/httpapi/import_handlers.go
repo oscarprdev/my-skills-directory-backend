@@ -19,16 +19,14 @@ import (
 type importMeta struct {
 	Name      string
 	Category  string
-	Tags      []string
 	Overwrite bool
 }
 
 type importRequest struct {
-	URL       string   `json:"url"`
-	Name      string   `json:"name"`
-	Category  string   `json:"category"`
-	Tags      []string `json:"tags"`
-	Overwrite bool     `json:"overwrite"`
+	URL       string `json:"url"`
+	Name      string `json:"name"`
+	Category  string `json:"category"`
+	Overwrite bool   `json:"overwrite"`
 }
 
 // importFromGitHub downloads the skill folder a GitHub link points to and publishes it to the directory.
@@ -59,7 +57,7 @@ func (s *server) importFromGitHub(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	s.publishImport(w, tmp, fetched.Folder, importMeta{req.Name, req.Category, req.Tags, req.Overwrite})
+	s.publishImport(w, tmp, fetched.Folder, importMeta{req.Name, req.Category, req.Overwrite})
 }
 
 // importUpload publishes a skill folder picked in the browser. The form carries the files under "files"
@@ -107,7 +105,6 @@ func (s *server) importUpload(w http.ResponseWriter, r *http.Request) {
 	s.publishImport(w, tmp, staged.Folder, importMeta{
 		Name:      r.FormValue("name"),
 		Category:  r.FormValue("category"),
-		Tags:      r.MultipartForm.Value["tags"],
 		Overwrite: r.FormValue("overwrite") == "true",
 	})
 }
@@ -130,7 +127,7 @@ func (s *server) publishImport(w http.ResponseWriter, dir, folder string, meta i
 		writeError(w, err)
 		return
 	}
-	if _, err := s.Catalog.Set(name, catalog.Entry{Category: meta.Category, Tags: meta.Tags}); err != nil {
+	if _, err := s.Catalog.Set(name, catalog.Entry{Category: meta.Category}); err != nil {
 		writeError(w, err)
 		return
 	}

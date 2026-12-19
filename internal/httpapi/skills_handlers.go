@@ -16,7 +16,6 @@ type skillResponse struct {
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	Category    string           `json:"category"`
-	Tags        []string         `json:"tags"`
 	FileCount   int              `json:"fileCount"`
 	UpdatedAt   time.Time        `json:"updatedAt"`
 	Install     install.Commands `json:"install"`
@@ -34,7 +33,6 @@ func (s *server) toResponse(sk skills.Skill) skillResponse {
 		Name:        sk.Name,
 		Description: sk.Description,
 		Category:    meta.Category,
-		Tags:        meta.Tags,
 		FileCount:   sk.FileCount,
 		UpdatedAt:   sk.UpdatedAt,
 		Install:     s.Installer.Commands(sk.Name),
@@ -68,8 +66,7 @@ func (s *server) getSkill(w http.ResponseWriter, r *http.Request) {
 }
 
 type metaRequest struct {
-	Category string   `json:"category"`
-	Tags     []string `json:"tags"`
+	Category string `json:"category"`
 }
 
 func (s *server) updateSkillMeta(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +80,7 @@ func (s *server) updateSkillMeta(w http.ResponseWriter, r *http.Request) {
 		writeMessage(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if _, err := s.Catalog.Set(name, catalog.Entry{Category: req.Category, Tags: req.Tags}); err != nil {
+	if _, err := s.Catalog.Set(name, catalog.Entry{Category: req.Category}); err != nil {
 		writeError(w, err)
 		return
 	}

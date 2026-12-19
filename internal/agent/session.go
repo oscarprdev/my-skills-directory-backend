@@ -23,9 +23,8 @@ var (
 
 // Suggestion is the metadata the agent proposes for the draft.
 type Suggestion struct {
-	Name     string   `json:"name"`
-	Category string   `json:"category"`
-	Tags     []string `json:"tags"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
 }
 
 // Session is one creator conversation and its draft skill.

@@ -3,7 +3,6 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
-	"reflect"
 	"testing"
 )
 
@@ -11,7 +10,7 @@ func TestUpdateSkillMeta(t *testing.T) {
 	root := seedSkills(t)
 	h := newTestRouter(t, root)
 
-	rec := doBody(t, h, http.MethodPatch, "/api/skills/alpha/meta", `{"category":" Go ","tags":["Errors","go","go"]}`)
+	rec := doBody(t, h, http.MethodPatch, "/api/skills/alpha/meta", `{"category":" Go "}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body %s", rec.Code, rec.Body)
 	}
@@ -19,7 +18,7 @@ func TestUpdateSkillMeta(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Category != "Go" || !reflect.DeepEqual(got.Tags, []string{"errors", "go"}) {
+	if got.Category != "Go" {
 		t.Fatalf("unexpected response: %+v", got)
 	}
 
@@ -29,7 +28,7 @@ func TestUpdateSkillMeta(t *testing.T) {
 	if err := json.Unmarshal(list.Body.Bytes(), &all); err != nil {
 		t.Fatal(err)
 	}
-	if all[0].Category != "Go" || all[1].Category != "" || len(all[1].Tags) != 0 {
+	if all[0].Category != "Go" || all[1].Category != "" {
 		t.Fatalf("catalog not persisted: %+v", all)
 	}
 }

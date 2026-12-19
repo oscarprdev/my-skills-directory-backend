@@ -131,10 +131,9 @@ func (s *server) postMessage(w http.ResponseWriter, r *http.Request) {
 }
 
 type saveRequest struct {
-	Name      string   `json:"name"`
-	Category  string   `json:"category"`
-	Tags      []string `json:"tags"`
-	Overwrite bool     `json:"overwrite"`
+	Name      string `json:"name"`
+	Category  string `json:"category"`
+	Overwrite bool   `json:"overwrite"`
 }
 
 // saveDraft publishes the draft into the skills directory and records its metadata.
@@ -163,7 +162,7 @@ func (s *server) saveDraft(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if _, err := s.Catalog.Set(req.Name, catalog.Entry{Category: req.Category, Tags: req.Tags}); err != nil {
+	if _, err := s.Catalog.Set(req.Name, catalog.Entry{Category: req.Category}); err != nil {
 		writeError(w, err)
 		return
 	}

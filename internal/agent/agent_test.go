@@ -50,7 +50,7 @@ func (f fakeFetcher) Fetch(_ context.Context, u string) (*webfetch.Page, error) 
 type fakeLibrary struct{}
 
 func (fakeLibrary) List() ([]LibrarySkill, error) {
-	return []LibrarySkill{{Name: "go-errors", Description: "Go errors", Category: "Go", Tags: []string{"go"}}}, nil
+	return []LibrarySkill{{Name: "go-errors", Description: "Go errors", Category: "Go"}}, nil
 }
 
 func (fakeLibrary) ReadFile(skill, path string) ([]byte, error) {
@@ -96,7 +96,7 @@ func TestRunBuildsDraftFromDocs(t *testing.T) {
 				toolUse("t1", "fetch_url", map[string]string{"url": "https://docs.test/cli"}),
 				toolUse("t2", "write_file", map[string]string{"path": "SKILL.md", "content": "---\nname: test-cli\ndescription: Use the test CLI.\n---\n# Test CLI\n"}),
 				toolUse("t3", "write_file", map[string]string{"path": "references/flags.md", "content": "# Flags"}),
-				toolUse("t4", "set_metadata", map[string]any{"name": "test-cli", "category": "Tooling", "tags": []string{"CLI", "testing"}}),
+				toolUse("t4", "set_metadata", map[string]any{"name": "test-cli", "category": "Tooling"}),
 			},
 		},
 		{StopReason: llm.StopEndTurn, Content: []llm.Block{llm.TextBlock("Created SKILL.md and references/flags.md.")}},
@@ -114,7 +114,7 @@ func TestRunBuildsDraftFromDocs(t *testing.T) {
 		t.Fatalf("draft files = %+v", files)
 	}
 
-	want := &Suggestion{Name: "test-cli", Category: "Tooling", Tags: []string{"cli", "testing"}}
+	want := &Suggestion{Name: "test-cli", Category: "Tooling"}
 	if got := session.Suggestion(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("suggestion = %+v, want %+v", got, want)
 	}
@@ -156,7 +156,7 @@ func TestRunReturnsToolFailuresToTheModel(t *testing.T) {
 			toolUse("t2", "teleport", map[string]string{}),
 			toolUse("t3", "fetch_url", map[string]string{"url": "https://docs.test/missing"}),
 			toolUse("t4", "write_file", map[string]string{"path": "SKILL.md", "content": "---\nname: x\nno end"}),
-			toolUse("t5", "set_metadata", map[string]any{"name": "Bad Name", "category": "x", "tags": []string{}}),
+			toolUse("t5", "set_metadata", map[string]any{"name": "Bad Name", "category": "x"}),
 		},
 	}}}
 	session := newSession(t)

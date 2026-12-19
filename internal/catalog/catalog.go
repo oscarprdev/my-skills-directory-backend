@@ -1,4 +1,4 @@
-// Package catalog stores per-skill metadata (category and tags) in a JSON file next to the skills.
+// Package catalog stores per-skill metadata (the category) in a JSON file next to the skills.
 // Keeping it outside SKILL.md leaves the skills themselves untouched and portable.
 package catalog
 
@@ -9,21 +9,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 )
 
 const (
 	maxCategoryLen = 60
-	maxTagLen      = 32
-	maxTags        = 20
 )
 
-// Entry is the metadata attached to one skill.
+// Entry is the metadata attached to one skill. Catalog files written when skills also had tags still load:
+// the old "tags" field is ignored and dropped the next time the file is saved.
 type Entry struct {
-	Category string   `json:"category"`
-	Tags     []string `json:"tags"`
+	Category string `json:"category"`
 }
 
 type document struct {
@@ -60,11 +57,7 @@ func Open(path string) (*Store, error) {
 func (s *Store) Get(name string) Entry {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	e := s.doc.Skills[name]
-	if e.Tags == nil {
-		e.Tags = []string{}
-	}
-	return e
+	return s.doc.Skills[name]
 }
 
 // Set normalizes and saves the metadata for a skill, returning what was stored.
@@ -110,30 +103,11 @@ func (s *Store) persist() error {
 	return os.Rename(tmp.Name(), s.path)
 }
 
-// Normalize trims the category and turns tags into a sorted, de-duplicated list of short kebab-case labels.
+// Normalize collapses whitespace in the category and caps its length.
 func Normalize(e Entry) Entry {
 	category := strings.Join(strings.Fields(e.Category), " ")
 	if len(category) > maxCategoryLen {
 		category = strings.TrimSpace(category[:maxCategoryLen])
 	}
-
-	seen := map[string]bool{}
-	tags := []string{}
-	for _, raw := range e.Tags {
-		tag := strings.ToLower(strings.Join(strings.Fields(raw), "-"))
-		tag = strings.Trim(tag, "#-")
-		if len(tag) > maxTagLen {
-			tag = tag[:maxTagLen]
-		}
-		if tag == "" || seen[tag] {
-			continue
-		}
-		seen[tag] = true
-		tags = append(tags, tag)
-	}
-	sort.Strings(tags)
-	if len(tags) > maxTags {
-		tags = tags[:maxTags]
-	}
-	return Entry{Category: category, Tags: tags}
+	return Entry{Category: category}
 }
