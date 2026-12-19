@@ -1,30 +1,22 @@
-# My Skills Directory
+# My Skills Directory Backend
 
-A local directory for Claude agent skills: browse them in a grid grouped by category, filter and search them, import skills from your computer or GitHub, and install any skill into a project with one command.
+Go API behind [My Skills Directory](https://github.com/oscarprdev/my-skills-directory): it reads skill folders, serves their files, tarballs and install scripts, stores categories, and imports skills from GitHub or from folders uploaded in the browser.
 
 ## Quick start
 
-Requirements: Go 1.21+ (it downloads the pinned go1.27.5 toolchain automatically), Node 20+ and pnpm.
+Requirements: Go 1.21+ (it downloads the pinned go1.27.5 toolchain automatically).
 
 ```bash
 cp .env.example .env
 make install
-make dev                    # API on http://localhost:8787, UI on http://localhost:3000
+make dev                    # API on http://localhost:8787
 ```
 
-Run them separately with `make api` and `make web`.
+Point the UI at it with `NEXT_PUBLIC_API_URL=http://localhost:8787`.
 
-## Features
+## Install commands
 
-**Overview.** Skills appear as cards grouped under their category, each category shown as a colored badge. Search matches name, description and category. Filter by category (any of), sort by name, last update or file count, and switch between grouped and flat layouts. Press `/` to focus search. Every category group has an **Install all** button with the commands that install all of its skills at once.
-
-**Skill detail.** Browse every file of a skill, read SKILL.md rendered, change its category, copy install commands or download the tarball.
-
-**Import.** The Import button on the overview is a menu: *From my computer* or *From GitHub*. From your computer, drop one or more skill folders on the dialog, or a folder that holds several: every folder with a SKILL.md at its top becomes its own skill, uploaded in parallel with the same category. Dropping never triggers the browser's "upload files?" confirmation, browsing for a folder does (that prompt is the browser's and cannot be disabled). Limits per skill: 200 files, 2 MB per file, 20 MB.
-
-**Import from GitHub.** Paste the link to a skill's `SKILL.md` or its folder, for example `https://github.com/oscarprdev/my-prompts/blob/main/src/skills/review/SKILL.md`. The whole folder (references, scripts, assets) is downloaded into your directory. Name defaults to the skill's own name, and you can set the category on the way in.
-
-**Install.** Every skill has a command you can run in any project (and every category has one that installs all its skills, see *Install all*):
+Every skill has a command you can run in any project (and every category has one that installs all its skills):
 
 ```bash
 # into ./.claude/skills/<name>
@@ -39,19 +31,17 @@ curl -fsSL http://localhost:8787/api/skills/<name>/install.sh | sh -s -- --dir .
 
 ## Configuration
 
-All settings live in `.env` (see `.env.example`).
+All settings live in `.env` (see `.env.example`). Relative paths resolve from the repo root.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `GITHUB_TOKEN` | empty | Optional. Raises the GitHub rate limit (60 requests/hour without it) and allows private repos |
-| `SKILLS_DIR` | `../skills` | Folder with one sub-folder per skill. Point it at `~/.claude/skills` to browse your own |
+| `SKILLS_DIR` | `./skills` | Folder with one sub-folder per skill. Point it at `~/.claude/skills` to browse your own |
 | `CATALOG_PATH` | `$SKILLS_DIR/.catalog.json` | Where categories are stored |
+| `DATA_DIR` | `./.data` | Scratch space for import staging |
 | `PUBLIC_URL` | `http://localhost:8787` | Base URL baked into install commands |
 | `PORT` | `8787` | API port |
-| `ALLOWED_ORIGIN` | `http://localhost:3000` | Extra CORS origins for the UI (comma separated). Any localhost port is always allowed |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8787` | API URL the UI calls |
-
-Relative paths resolve from `backend/`.
+| `ALLOWED_ORIGIN` | `http://localhost:3000` | CORS origins of the UI (comma separated). Any localhost port is always allowed |
 
 ## How skills are stored
 
@@ -66,11 +56,9 @@ skills/
     scripts/check-readme.sh
 ```
 
-## Architecture
+`skills/` is tracked in git: committing and pushing a skill redeploys the API with it.
 
-The Go API (`backend/`) reads skill folders, serves files, tarballs and install scripts.
-
-The UI (`web/`) is Next.js 16 with Cache Components. Pages fetch from the API on the server inside `Suspense`, interactive parts are client components.
+## Endpoints
 
 | Endpoint | Purpose |
 |----------|---------|
@@ -88,6 +76,9 @@ The UI (`web/`) is Next.js 16 with Cache Components. Pages fetch from the API on
 ## Development
 
 ```bash
-make test-api   # go vet + go test
-make test-web   # eslint + next build
+make test   # go vet + go test
 ```
+
+## Deployment
+
+See [DEPLOY.md](DEPLOY.md) for Railway.

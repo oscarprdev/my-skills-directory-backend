@@ -1,6 +1,6 @@
-# My Skills Directory
+# My Skills Directory Backend
 
-Local app to browse, categorize, import and install Claude agent skills. Go API + Next.js UI. Skills are plain folders with a `SKILL.md`.
+Go API that serves Claude agent skills: lists them, serves their files, tarballs and install scripts, stores categories and imports skills from GitHub or browser uploads. Skills are plain folders with a `SKILL.md` under `skills/`. The Next.js UI lives in the `my-skills-directory` repo.
 
 ## Rules
 
@@ -13,26 +13,23 @@ Local app to browse, categorize, import and install Claude agent skills. Go API 
 | Work | Skills |
 |------|--------|
 | Any task | `implement-task`, `work-unit-commits` |
-| UI in `web/` | `frontend-craft` → `interface-design` and `baseline-ui` |
-| Next.js code | `web/AGENTS.md` and the bundled docs in `web/node_modules/next/dist/docs/` (Next 16, Cache Components on) |
 | Go tests (only when the user asks for them) | `go-testing` |
 
 ## Structure
 
 ```
-backend/                     Go API (go.mod pins toolchain go1.27.5)
-  cmd/server/                entrypoint, wiring, provider selection
-  internal/config/           env + .env loading
-  internal/fsutil/           safe path joins, file listing
-  internal/skills/           read skill folders, parse SKILL.md, publish drafts
-  internal/catalog/          category per skill (skills/.catalog.json)
-  internal/install/          install commands, install.sh, tar.gz archives
-  internal/importer/         Source interface; GitHub download and browser folder upload staging
-  internal/httpapi/          chi router and handlers (/api/skills, /api/categories, /api/imports)
-web/                         Next.js UI (overview grid, skill detail)
-skills/                      the skills this directory serves
+cmd/server/                entrypoint, wiring, provider selection
+internal/config/           env + .env loading
+internal/fsutil/           safe path joins, file listing
+internal/skills/           read skill folders, parse SKILL.md, publish drafts
+internal/catalog/          category per skill (skills/.catalog.json)
+internal/install/          install commands, install.sh, tar.gz archives
+internal/importer/         Source interface; GitHub download and browser folder upload staging
+internal/httpapi/          chi router and handlers (/api/skills, /api/categories, /api/imports)
+skills/                    the skills this directory serves (git-tracked; pushing redeploys them)
+Dockerfile                 image Railway builds from the repo root
 ```
 
 ## Run
 
-`cp .env.example .env`, then `make install` and `make dev` (API on :8787, UI on :3000).
+`cp .env.example .env`, then `make install` and `make dev` (API on :8787). `go.mod` pins toolchain go1.27.5.
