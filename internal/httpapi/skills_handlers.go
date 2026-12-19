@@ -8,16 +8,18 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
 type skillResponse struct {
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Category    string    `json:"category"`
-	Tags        []string  `json:"tags"`
-	FileCount   int       `json:"fileCount"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	Name        string           `json:"name"`
+	Description string           `json:"description"`
+	Category    string           `json:"category"`
+	Tags        []string         `json:"tags"`
+	FileCount   int              `json:"fileCount"`
+	UpdatedAt   time.Time        `json:"updatedAt"`
+	Install     install.Commands `json:"install"`
 }
 
 type skillDetailResponse struct {
@@ -35,6 +37,7 @@ func (s *server) toResponse(sk skills.Skill) skillResponse {
 		Tags:        meta.Tags,
 		FileCount:   sk.FileCount,
 		UpdatedAt:   sk.UpdatedAt,
+		Install:     s.Installer.Commands(sk.Name),
 	}
 }
 

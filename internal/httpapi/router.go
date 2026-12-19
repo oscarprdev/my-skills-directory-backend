@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
@@ -15,6 +16,7 @@ import (
 type Deps struct {
 	Skills        *skills.Repository
 	Catalog       *catalog.Store
+	Installer     *install.Installer
 	AllowedOrigin string
 }
 
@@ -40,6 +42,8 @@ func NewRouter(d Deps) http.Handler {
 			r.Get("/", s.getSkill)
 			r.Get("/files/*", s.getSkillFile)
 			r.Patch("/meta", s.updateSkillMeta)
+			r.Get("/install.sh", s.installScript)
+			r.Get("/archive.tar.gz", s.archive)
 		})
 	})
 

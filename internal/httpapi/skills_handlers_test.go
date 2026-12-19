@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
@@ -42,6 +43,7 @@ func testDeps(t *testing.T, root string) Deps {
 	return Deps{
 		Skills:        skills.NewRepository(root),
 		Catalog:       store,
+		Installer:     install.New("http://skills.test"),
 		AllowedOrigin: "http://localhost:3000",
 	}
 }

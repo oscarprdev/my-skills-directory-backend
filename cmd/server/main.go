@@ -14,6 +14,7 @@ import (
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/config"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/httpapi"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
@@ -31,6 +32,7 @@ func main() {
 	router := httpapi.NewRouter(httpapi.Deps{
 		Skills:        skills.NewRepository(cfg.SkillsDir),
 		Catalog:       store,
+		Installer:     install.New(cfg.PublicURL),
 		AllowedOrigin: cfg.AllowedOrigin,
 	})
 

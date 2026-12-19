@@ -1,0 +1,39 @@
+package httpapi
+
+import (
+	"bytes"
+	"fmt"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
+)
+
+func (s *server) installScript(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "name")
+	if _, err := s.Skills.Dir(name); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
+	w.Write([]byte(s.Installer.Script(name)))
+}
+
+func (s *server) archive(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "name")
+	dir, err := s.Skills.Dir(name)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	// Build in memory first so a failure can still return a proper error status.
+	var buf bytes.Buffer
+	if err := install.WriteArchive(&buf, name, dir); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.tar.gz"`, name))
+	w.Write(buf.Bytes())
+}
