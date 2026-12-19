@@ -1,6 +1,6 @@
 # My Skills Directory
 
-Local app to browse, tag, create (with an AI agent) and install Claude agent skills. Go API + Next.js UI. Skills are plain folders with a `SKILL.md`.
+Local app to browse, categorize, create (with an AI agent) and install Claude agent skills. Go API + Next.js UI. Skills are plain folders with a `SKILL.md`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ backend/                     Go API (go.mod pins toolchain go1.27.5)
   internal/config/           env + .env loading
   internal/fsutil/           safe path joins, file listing
   internal/skills/           read skill folders, parse SKILL.md, publish drafts
-  internal/catalog/          category + tags per skill (skills/.catalog.json)
+  internal/catalog/          category per skill (skills/.catalog.json)
   internal/install/          install commands, install.sh, tar.gz archives
   internal/importer/         Source interface; GitHub download and browser folder upload staging
   internal/llm/              Provider interface; anthropic/ implementation
