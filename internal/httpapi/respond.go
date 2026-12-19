@@ -1,0 +1,48 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
+)
+
+type errorBody struct {
+	Error string `json:"error"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("encode response: %v", err)
+	}
+}
+
+func writeMessage(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, errorBody{Error: msg})
+}
+
+// writeError maps domain errors to HTTP status codes and hides unexpected ones.
+func writeError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, skills.ErrNotFound), errors.Is(err, skills.ErrFileNotFound):
+		writeMessage(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, skills.ErrInvalidName), errors.Is(err, fsutil.ErrUnsafePath):
+		writeMessage(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, skills.ErrFileTooLarge):
+		writeMessage(w, http.StatusRequestEntityTooLarge, err.Error())
+	default:
+		log.Printf("internal error: %v", err)
+		writeMessage(w, http.StatusInternalServerError, "internal error")
+	}
+}
+
+func decodeJSON(r *http.Request, v any) error {
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
+}
