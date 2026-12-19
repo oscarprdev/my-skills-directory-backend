@@ -20,6 +20,8 @@ Run them separately with `make api` and `make web`. Without an API key everythin
 
 **Skill detail.** Browse every file of a skill, read SKILL.md rendered, edit its category and tags, copy install commands or download the tarball.
 
+**Import from GitHub.** Paste the link to a skill's `SKILL.md` or its folder, for example `https://github.com/oscarprdev/my-prompts/blob/main/src/skills/review/SKILL.md`. The whole folder (references, scripts, assets) is downloaded into your directory. Name defaults to the skill's own name, and you can set category and tags on the way in.
+
 **Creator.** Describe the skill and paste documentation URLs. The agent fetches the pages, checks your existing skills to reuse categories, and writes SKILL.md plus any `references/`, `scripts/` or `assets/` files. The draft preview updates as it writes. Ask for changes in the chat, then save it to the directory. The draft survives page reloads.
 
 **Install.** Every skill has a command you can run in any project:
@@ -43,6 +45,7 @@ All settings live in `.env` (see `.env.example`).
 |----------|---------|---------|
 | `ANTHROPIC_API_KEY` | empty | Enables the creator agent |
 | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Model the creator uses |
+| `GITHUB_TOKEN` | empty | Optional. Raises the GitHub rate limit (60 requests/hour without it) and allows private repos |
 | `SKILLS_DIR` | `../skills` | Folder with one sub-folder per skill. Point it at `~/.claude/skills` to browse your own |
 | `CATALOG_PATH` | `$SKILLS_DIR/.catalog.json` | Where categories and tags are stored |
 | `DATA_DIR` | `../.data` | Creator drafts |
@@ -80,6 +83,7 @@ The UI (`web/`) is Next.js 16 with Cache Components. Pages fetch from the API on
 | `PATCH /api/skills/{name}/meta` | Set category and tags |
 | `GET /api/skills/{name}/install.sh` | Install script |
 | `GET /api/skills/{name}/archive.tar.gz` | Skill tarball |
+| `POST /api/imports/github` | Download a skill folder from a GitHub link and publish it |
 | `GET /api/creator/status` | Whether the creator is configured |
 | `POST /api/creator/sessions` | Start a draft |
 | `POST /api/creator/sessions/{id}/messages` | Send a message, streams agent events (SSE) |

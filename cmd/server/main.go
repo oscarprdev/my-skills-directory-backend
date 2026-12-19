@@ -16,6 +16,7 @@ import (
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/config"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/httpapi"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/llm"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/llm/anthropic"
@@ -51,6 +52,7 @@ func main() {
 		Skills:          repo,
 		Catalog:         store,
 		Installer:       install.New(cfg.PublicURL),
+		Importer:        importer.NewGitHubSource(cfg.GitHubToken),
 		AllowedOrigin:   cfg.AllowedOrigin,
 		Creator:         creator,
 		Sessions:        agent.NewSessions(filepath.Join(cfg.DataDir, "drafts")),

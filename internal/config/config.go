@@ -18,6 +18,7 @@ type Config struct {
 	AllowedOrigin   string
 	AnthropicAPIKey string
 	AnthropicModel  string
+	GitHubToken     string
 }
 
 // Load reads .env files (without overriding real environment variables) and builds a Config.
@@ -47,6 +48,7 @@ func Load() (Config, error) {
 		AllowedOrigin:   env("ALLOWED_ORIGIN", "http://localhost:3000"),
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
 		AnthropicModel:  env("ANTHROPIC_MODEL", "claude-sonnet-5-5"),
+		GitHubToken:     os.Getenv("GITHUB_TOKEN"),
 	}, nil
 }
 

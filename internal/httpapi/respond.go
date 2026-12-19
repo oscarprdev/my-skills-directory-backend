@@ -8,6 +8,7 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory/backend/internal/agent"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
@@ -34,11 +35,16 @@ func writeError(w http.ResponseWriter, err error) {
 		errors.Is(err, agent.ErrSessionNotFound), errors.Is(err, agent.ErrDraftFileNotFound):
 		writeMessage(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, skills.ErrInvalidName), errors.Is(err, fsutil.ErrUnsafePath),
-		errors.Is(err, skills.ErrMissingSkillFile):
+		errors.Is(err, skills.ErrMissingSkillFile), errors.Is(err, importer.ErrInvalidURL),
+		errors.Is(err, importer.ErrNotFolder), errors.Is(err, importer.ErrNoSkillFile):
 		writeMessage(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, importer.ErrRemoteNotFound):
+		writeMessage(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, importer.ErrRateLimited):
+		writeMessage(w, http.StatusTooManyRequests, err.Error())
 	case errors.Is(err, skills.ErrExists), errors.Is(err, agent.ErrBusy):
 		writeMessage(w, http.StatusConflict, err.Error())
-	case errors.Is(err, skills.ErrFileTooLarge):
+	case errors.Is(err, skills.ErrFileTooLarge), errors.Is(err, importer.ErrTooLarge):
 		writeMessage(w, http.StatusRequestEntityTooLarge, err.Error())
 	default:
 		log.Printf("internal error: %v", err)

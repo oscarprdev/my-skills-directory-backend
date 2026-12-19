@@ -9,6 +9,7 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory/backend/internal/agent"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
@@ -18,6 +19,7 @@ type Deps struct {
 	Skills        *skills.Repository
 	Catalog       *catalog.Store
 	Installer     *install.Installer
+	Importer      importer.Source
 	AllowedOrigin string
 
 	Creator         *agent.Agent
@@ -52,6 +54,8 @@ func NewRouter(d Deps) http.Handler {
 			r.Get("/archive.tar.gz", s.archive)
 		})
 	})
+
+	r.Post("/api/imports/github", s.importFromGitHub)
 
 	r.Route("/api/creator", func(r chi.Router) {
 		r.Get("/status", s.creatorStatus)
