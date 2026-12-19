@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/config"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/httpapi"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
@@ -22,8 +23,14 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
+	store, err := catalog.Open(cfg.CatalogPath)
+	if err != nil {
+		log.Fatalf("open catalog: %v", err)
+	}
+
 	router := httpapi.NewRouter(httpapi.Deps{
 		Skills:        skills.NewRepository(cfg.SkillsDir),
+		Catalog:       store,
 		AllowedOrigin: cfg.AllowedOrigin,
 	})
 

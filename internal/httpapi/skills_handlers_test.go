@@ -6,8 +6,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
@@ -31,15 +33,34 @@ func seedSkills(t *testing.T) string {
 	return root
 }
 
+func testDeps(t *testing.T, root string) Deps {
+	t.Helper()
+	store, err := catalog.Open(filepath.Join(root, ".catalog.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Deps{
+		Skills:        skills.NewRepository(root),
+		Catalog:       store,
+		AllowedOrigin: "http://localhost:3000",
+	}
+}
+
 func newTestRouter(t *testing.T, root string) http.Handler {
 	t.Helper()
-	return NewRouter(Deps{Skills: skills.NewRepository(root), AllowedOrigin: "http://localhost:3000"})
+	return NewRouter(testDeps(t, root))
 }
 
 func do(t *testing.T, h http.Handler, method, target string) *httptest.ResponseRecorder {
+	return doBody(t, h, method, target, "")
+}
+
+func doBody(t *testing.T, h http.Handler, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(method, target, nil))
+	req := httptest.NewRequest(method, target, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	h.ServeHTTP(rec, req)
 	return rec
 }
 

@@ -7,12 +7,14 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
 )
 
 // Deps are the collaborators the HTTP layer needs. They are injected so tests can swap them.
 type Deps struct {
 	Skills        *skills.Repository
+	Catalog       *catalog.Store
 	AllowedOrigin string
 }
 
@@ -37,6 +39,7 @@ func NewRouter(d Deps) http.Handler {
 		r.Route("/{name}", func(r chi.Router) {
 			r.Get("/", s.getSkill)
 			r.Get("/files/*", s.getSkillFile)
+			r.Patch("/meta", s.updateSkillMeta)
 		})
 	})
 

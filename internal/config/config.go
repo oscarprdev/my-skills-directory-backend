@@ -13,6 +13,7 @@ type Config struct {
 	Port            string
 	PublicURL       string
 	SkillsDir       string
+	CatalogPath     string
 	DataDir         string
 	AllowedOrigin   string
 	AnthropicAPIKey string
@@ -31,12 +32,17 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	catalogPath, err := absPath(env("CATALOG_PATH", filepath.Join(skillsDir, ".catalog.json")))
+	if err != nil {
+		return Config{}, err
+	}
 
 	port := env("PORT", "8080")
 	return Config{
 		Port:            port,
 		PublicURL:       strings.TrimRight(env("PUBLIC_URL", "http://localhost:"+port), "/"),
 		SkillsDir:       skillsDir,
+		CatalogPath:     catalogPath,
 		DataDir:         dataDir,
 		AllowedOrigin:   env("ALLOWED_ORIGIN", "http://localhost:3000"),
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
