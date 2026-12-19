@@ -39,4 +39,4 @@ skills/                      the skills this directory serves
 
 ## Run
 
-`cp .env.example .env`, set `ANTHROPIC_API_KEY`, then `make install` and `make dev` (API on :8080, UI on :3000).
+`cp .env.example .env`, set `ANTHROPIC_API_KEY`, then `make install` and `make dev` (API on :8787, UI on :3000).

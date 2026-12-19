@@ -9,7 +9,7 @@ Requirements: Go 1.21+ (it downloads the pinned go1.27.5 toolchain automatically
 ```bash
 cp .env.example .env        # then set ANTHROPIC_API_KEY
 make install
-make dev                    # API on http://localhost:8080, UI on http://localhost:3000
+make dev                    # API on http://localhost:8787, UI on http://localhost:3000
 ```
 
 Run them separately with `make api` and `make web`. Without an API key everything works except the creator.
@@ -28,13 +28,13 @@ Run them separately with `make api` and `make web`. Without an API key everythin
 
 ```bash
 # into ./.claude/skills/<name>
-curl -fsSL http://localhost:8080/api/skills/<name>/install.sh | sh
+curl -fsSL http://localhost:8787/api/skills/<name>/install.sh | sh
 
 # into ~/.claude/skills/<name>, for every project
-curl -fsSL http://localhost:8080/api/skills/<name>/install.sh | sh -s -- --global
+curl -fsSL http://localhost:8787/api/skills/<name>/install.sh | sh -s -- --global
 
 # elsewhere, replacing an existing copy
-curl -fsSL http://localhost:8080/api/skills/<name>/install.sh | sh -s -- --dir .agents/skills --force
+curl -fsSL http://localhost:8787/api/skills/<name>/install.sh | sh -s -- --dir .agents/skills --force
 ```
 
 ## Configuration
@@ -49,10 +49,10 @@ All settings live in `.env` (see `.env.example`).
 | `SKILLS_DIR` | `../skills` | Folder with one sub-folder per skill. Point it at `~/.claude/skills` to browse your own |
 | `CATALOG_PATH` | `$SKILLS_DIR/.catalog.json` | Where categories and tags are stored |
 | `DATA_DIR` | `../.data` | Creator drafts |
-| `PUBLIC_URL` | `http://localhost:8080` | Base URL baked into install commands |
-| `PORT` | `8080` | API port |
+| `PUBLIC_URL` | `http://localhost:8787` | Base URL baked into install commands |
+| `PORT` | `8787` | API port |
 | `ALLOWED_ORIGIN` | `http://localhost:3000` | CORS origin for the UI |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | API URL the UI calls |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8787` | API URL the UI calls |
 
 Relative paths resolve from `backend/`.
 

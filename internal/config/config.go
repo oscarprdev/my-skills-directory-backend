@@ -38,7 +38,7 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	port := env("PORT", "8080")
+	port := env("PORT", "8787")
 	return Config{
 		Port:            port,
 		PublicURL:       strings.TrimRight(env("PUBLIC_URL", "http://localhost:"+port), "/"),
