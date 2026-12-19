@@ -9,7 +9,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/agent"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/install"
@@ -23,11 +22,6 @@ type Deps struct {
 	Installer     *install.Installer
 	Importer      importer.Source
 	AllowedOrigin string
-
-	Creator         *agent.Agent
-	Sessions        *agent.Sessions
-	CreatorEnabled  bool
-	CreatorProvider string
 }
 
 type server struct {
@@ -61,18 +55,6 @@ func NewRouter(d Deps) http.Handler {
 	r.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
 	r.Post("/api/imports/github", s.importFromGitHub)
 	r.Post("/api/imports/upload", s.importUpload)
-
-	r.Route("/api/creator", func(r chi.Router) {
-		r.Get("/status", s.creatorStatus)
-		r.Post("/sessions", s.createSession)
-		r.Route("/sessions/{id}", func(r chi.Router) {
-			r.Get("/", s.getSession)
-			r.Delete("/", s.deleteSession)
-			r.Get("/files/*", s.getDraftFile)
-			r.Post("/messages", s.postMessage)
-			r.Post("/save", s.saveDraft)
-		})
-	})
 
 	return r
 }

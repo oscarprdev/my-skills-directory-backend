@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/oscarprdev/my-skills-directory/backend/internal/agent"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/fsutil"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory/backend/internal/skills"
@@ -31,8 +30,7 @@ func writeMessage(w http.ResponseWriter, status int, msg string) {
 // writeError maps domain errors to HTTP status codes and hides unexpected ones.
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, skills.ErrNotFound), errors.Is(err, skills.ErrFileNotFound),
-		errors.Is(err, agent.ErrSessionNotFound), errors.Is(err, agent.ErrDraftFileNotFound):
+	case errors.Is(err, skills.ErrNotFound), errors.Is(err, skills.ErrFileNotFound):
 		writeMessage(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, skills.ErrInvalidName), errors.Is(err, fsutil.ErrUnsafePath),
 		errors.Is(err, skills.ErrMissingSkillFile), errors.Is(err, importer.ErrInvalidURL),
@@ -43,7 +41,7 @@ func writeError(w http.ResponseWriter, err error) {
 		writeMessage(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, importer.ErrRateLimited):
 		writeMessage(w, http.StatusTooManyRequests, err.Error())
-	case errors.Is(err, skills.ErrExists), errors.Is(err, agent.ErrBusy):
+	case errors.Is(err, skills.ErrExists):
 		writeMessage(w, http.StatusConflict, err.Error())
 	case errors.Is(err, skills.ErrFileTooLarge), errors.Is(err, importer.ErrTooLarge):
 		writeMessage(w, http.StatusRequestEntityTooLarge, err.Error())
