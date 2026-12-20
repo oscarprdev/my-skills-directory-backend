@@ -111,3 +111,37 @@ func Normalize(e Entry) Entry {
 	}
 	return Entry{Category: category}
 }
+
+// Delete forgets the metadata of a skill. A skill without an entry is fine.
+func (s *Store) Delete(name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prev, had := s.doc.Skills[name]
+	if !had {
+		return nil
+	}
+	delete(s.doc.Skills, name)
+	if err := s.persist(); err != nil {
+		s.doc.Skills[name] = prev
+		return err
+	}
+	return nil
+}
+
+// Rename moves the metadata of a skill to its new name. A skill without an entry is fine.
+func (s *Store) Rename(oldName, newName string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prev, had := s.doc.Skills[oldName]
+	if !had {
+		return nil
+	}
+	delete(s.doc.Skills, oldName)
+	s.doc.Skills[newName] = prev
+	if err := s.persist(); err != nil {
+		delete(s.doc.Skills, newName)
+		s.doc.Skills[oldName] = prev
+		return err
+	}
+	return nil
+}

@@ -44,6 +44,7 @@ func NewRouter(d Deps) http.Handler {
 	mine.Get("/api/skills/{name}", s.getSkill)
 	mine.Get("/api/skills/{name}/files/*", s.getSkillFile)
 	mine.Patch("/api/skills/{name}/meta", s.updateSkillMeta)
+	mine.Delete("/api/skills/{name}", s.deleteSkill)
 	mine.Get("/api/categories", s.listCategories)
 	mine.Post("/api/imports/github", s.importFromGitHub)
 	mine.Post("/api/imports/upload", s.importUpload)

@@ -87,7 +87,8 @@ skills/
 | `GET /api/skills` | List skills with category and install commands |
 | `GET /api/skills/{name}` | Skill with SKILL.md body and file list |
 | `GET /api/skills/{name}/files/{path}` | Raw file |
-| `PATCH /api/skills/{name}/meta` | Set the category |
+| `PATCH /api/skills/{name}/meta` | Rename the skill and/or set its category (both optional, JSON `{"name", "category"}`). Renaming also updates `name` in SKILL.md |
+| `DELETE /api/skills/{name}` | Delete the skill and all its files |
 | `GET /api/skills/{name}/install.sh` | Install script |
 | `GET /api/skills/{name}/archive.tar.gz` | Skill tarball |
 | `GET /api/categories` | Categories with their skills and install-all commands |

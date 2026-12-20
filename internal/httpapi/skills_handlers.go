@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -70,8 +71,10 @@ func (s *server) getSkill(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// metaRequest changes a skill. Every field is optional: what is missing stays as it is.
 type metaRequest struct {
-	Category string `json:"category"`
+	Name     *string `json:"name"`
+	Category *string `json:"category"`
 }
 
 func (s *server) updateSkillMeta(w http.ResponseWriter, r *http.Request) {
@@ -86,16 +89,48 @@ func (s *server) updateSkillMeta(w http.ResponseWriter, r *http.Request) {
 		writeMessage(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if _, err := ws.Catalog.Set(name, catalog.Entry{Category: req.Category}); err != nil {
-		writeError(w, err)
-		return
+
+	if req.Name != nil {
+		if next := strings.TrimSpace(*req.Name); next != "" && next != name {
+			if err := ws.Skills.Rename(name, next); err != nil {
+				writeError(w, err)
+				return
+			}
+			if err := ws.Catalog.Rename(name, next); err != nil {
+				_ = ws.Skills.Rename(next, name) // keep folder and catalog together
+				writeError(w, err)
+				return
+			}
+			name = next
+		}
 	}
+	if req.Category != nil {
+		if _, err := ws.Catalog.Set(name, catalog.Entry{Category: *req.Category}); err != nil {
+			writeError(w, err)
+			return
+		}
+	}
+
 	d, err := ws.Skills.Get(name)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, toResponse(ws, d.Skill))
+}
+
+func (s *server) deleteSkill(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceOf(r)
+	name := chi.URLParam(r, "name")
+	if err := ws.Skills.Delete(name); err != nil {
+		writeError(w, err)
+		return
+	}
+	if err := ws.Catalog.Delete(name); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) getSkillFile(w http.ResponseWriter, r *http.Request) {
