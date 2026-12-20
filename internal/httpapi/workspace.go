@@ -1,0 +1,64 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
+)
+
+type workspaceKey struct{}
+
+// workspaceOf is the workspace a middleware chose for this request.
+func workspaceOf(r *http.Request) *workspace.Workspace {
+	return r.Context().Value(workspaceKey{}).(*workspace.Workspace)
+}
+
+func withWorkspace(r *http.Request, ws *workspace.Workspace) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), workspaceKey{}, ws))
+}
+
+// withSession checks who is calling and serves them their own workspace.
+func (s *server) withSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		session, status, msg := auth.Authenticate(s.Auth, r)
+		if session == nil {
+			writeMessage(w, status, msg)
+			return
+		}
+		ws, err := s.Workspaces.For(session)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		next.ServeHTTP(w, withWorkspace(r, ws))
+	})
+}
+
+// ownerLinks serves the public install links that name no user: they belong to the owner.
+// Install scripts run from a terminal with no sign-in, so these cannot ask for a token.
+func (s *server) ownerLinks(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, withWorkspace(r, s.Workspaces.Owner()))
+	})
+}
+
+// userLinks serves the public install links of the user in the URL.
+func (s *server) userLinks(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ws, err := s.Workspaces.ByUserID(chi.URLParam(r, "userID"))
+		if errors.Is(err, workspace.ErrNotFound) {
+			writeMessage(w, http.StatusNotFound, "not found")
+			return
+		}
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		next.ServeHTTP(w, withWorkspace(r, ws))
+	})
+}

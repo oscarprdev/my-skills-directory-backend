@@ -8,15 +8,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
-	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/config"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/httpapi"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 func main() {
@@ -25,17 +25,28 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	store, err := catalog.Open(cfg.CatalogPath)
+	owner, err := workspace.Open(cfg.SkillsDir, cfg.CatalogPath, cfg.PublicURL)
 	if err != nil {
-		log.Fatalf("open catalog: %v", err)
+		log.Fatalf("open skills: %v", err)
 	}
 
-	repo := skills.NewRepository(cfg.SkillsDir)
+	// Without an Auth Manager everyone shares the owner's workspace (local development).
+	// With one, only the owner sees it and every other user starts with an empty workspace.
+	var verifier auth.Verifier = auth.Open{}
+	var workspaces workspace.Resolver = workspace.NewSingle(owner)
+	if cfg.AuthURL != "" {
+		verifier = auth.NewManager(cfg.AuthURL, cfg.AuthAppID, nil)
+		workspaces = workspace.NewPerUser(owner, cfg.OwnerEmails, filepath.Join(cfg.DataDir, "users"), cfg.PublicURL)
+		if len(cfg.OwnerEmails) == 0 {
+			log.Printf("OWNER_EMAIL is empty: every user gets a private, empty workspace and nobody sees %s", cfg.SkillsDir)
+		}
+	} else {
+		log.Printf("AUTH_URL is empty: no sign-in, everyone shares %s", cfg.SkillsDir)
+	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Skills:        repo,
-		Catalog:       store,
-		Installer:     install.New(cfg.PublicURL),
+		Workspaces:    workspaces,
+		Auth:          verifier,
 		Importer:      importer.NewGitHubSource(cfg.GitHubToken),
 		AllowedOrigin: cfg.AllowedOrigin,
 	})

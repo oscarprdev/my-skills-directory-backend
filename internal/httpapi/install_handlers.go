@@ -11,18 +11,19 @@ import (
 )
 
 func (s *server) installScript(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceOf(r)
 	name := chi.URLParam(r, "name")
-	if _, err := s.Skills.Dir(name); err != nil {
+	if _, err := ws.Skills.Dir(name); err != nil {
 		writeError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
-	w.Write([]byte(s.Installer.Script(name)))
+	w.Write([]byte(ws.Installer.Script(name)))
 }
 
 func (s *server) archive(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	dir, err := s.Skills.Dir(name)
+	dir, err := workspaceOf(r).Skills.Dir(name)
 	if err != nil {
 		writeError(w, err)
 		return

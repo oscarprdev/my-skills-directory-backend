@@ -10,6 +10,7 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 type categoryResponse struct {
@@ -21,22 +22,23 @@ type categoryResponse struct {
 
 // skillsByCategory maps each category to the names of its skills, in name order.
 // Skills without a category are left out: there is no group to install for them.
-func (s *server) skillsByCategory() (map[string][]string, error) {
-	list, err := s.Skills.List()
+func skillsByCategory(ws *workspace.Workspace) (map[string][]string, error) {
+	list, err := ws.Skills.List()
 	if err != nil {
 		return nil, err
 	}
 	groups := map[string][]string{}
 	for _, sk := range list {
-		if category := s.Catalog.Get(sk.Name).Category; category != "" {
+		if category := ws.Catalog.Get(sk.Name).Category; category != "" {
 			groups[category] = append(groups[category], sk.Name)
 		}
 	}
 	return groups, nil
 }
 
-func (s *server) listCategories(w http.ResponseWriter, _ *http.Request) {
-	groups, err := s.skillsByCategory()
+func (s *server) listCategories(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceOf(r)
+	groups, err := skillsByCategory(ws)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -47,7 +49,7 @@ func (s *server) listCategories(w http.ResponseWriter, _ *http.Request) {
 			Name:    name,
 			Count:   len(names),
 			Skills:  names,
-			Install: s.Installer.CategoryCommands(name),
+			Install: ws.Installer.CategoryCommands(name),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -55,13 +57,14 @@ func (s *server) listCategories(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *server) categoryInstallScript(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceOf(r)
 	category := chi.URLParam(r, "name")
 	if strings.Contains(category, "%") { // names with a slash arrive still escaped
 		if decoded, err := url.PathUnescape(category); err == nil {
 			category = decoded
 		}
 	}
-	groups, err := s.skillsByCategory()
+	groups, err := skillsByCategory(ws)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -72,5 +75,5 @@ func (s *server) categoryInstallScript(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
-	w.Write([]byte(s.Installer.CategoryScript(category, names)))
+	w.Write([]byte(ws.Installer.CategoryScript(category, names)))
 }

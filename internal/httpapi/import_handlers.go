@@ -57,7 +57,7 @@ func (s *server) importFromGitHub(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	s.publishImport(w, tmp, fetched.Folder, importMeta{req.Name, req.Category, req.Overwrite})
+	s.publishImport(w, r, tmp, fetched.Folder, importMeta{req.Name, req.Category, req.Overwrite})
 }
 
 // importUpload publishes a skill folder picked in the browser. The form carries the files under "files"
@@ -102,7 +102,7 @@ func (s *server) importUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	s.publishImport(w, tmp, staged.Folder, importMeta{
+	s.publishImport(w, r, tmp, staged.Folder, importMeta{
 		Name:      r.FormValue("name"),
 		Category:  r.FormValue("category"),
 		Overwrite: r.FormValue("overwrite") == "true",
@@ -111,7 +111,8 @@ func (s *server) importUpload(w http.ResponseWriter, r *http.Request) {
 
 // publishImport names the downloaded skill, publishes it and records its catalog entry.
 // The name defaults to the SKILL.md frontmatter name, then to the source folder name.
-func (s *server) publishImport(w http.ResponseWriter, dir, folder string, meta importMeta) {
+func (s *server) publishImport(w http.ResponseWriter, r *http.Request, dir, folder string, meta importMeta) {
+	ws := workspaceOf(r)
 	name := strings.TrimSpace(meta.Name)
 	if name == "" {
 		raw, _ := os.ReadFile(filepath.Join(dir, skills.SkillFile))
@@ -123,18 +124,18 @@ func (s *server) publishImport(w http.ResponseWriter, dir, folder string, meta i
 		return
 	}
 
-	if err := s.Skills.Publish(name, dir, meta.Overwrite); err != nil {
+	if err := ws.Skills.Publish(name, dir, meta.Overwrite); err != nil {
 		writeError(w, err)
 		return
 	}
-	if _, err := s.Catalog.Set(name, catalog.Entry{Category: meta.Category}); err != nil {
+	if _, err := ws.Catalog.Set(name, catalog.Entry{Category: meta.Category}); err != nil {
 		writeError(w, err)
 		return
 	}
-	d, err := s.Skills.Get(name)
+	d, err := ws.Skills.Get(name)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, s.toResponse(d.Skill))
+	writeJSON(w, http.StatusCreated, toResponse(ws, d.Skill))
 }

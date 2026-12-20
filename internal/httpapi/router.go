@@ -9,17 +9,15 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 // Deps are the collaborators the HTTP layer needs. They are injected so tests can swap them.
 type Deps struct {
-	Skills        *skills.Repository
-	Catalog       *catalog.Store
-	Installer     *install.Installer
+	Workspaces    workspace.Resolver
+	Auth          auth.Verifier
 	Importer      importer.Source
 	AllowedOrigin string
 }
@@ -40,21 +38,28 @@ func NewRouter(d Deps) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	r.Route("/api/skills", func(r chi.Router) {
-		r.Get("/", s.listSkills)
-		r.Route("/{name}", func(r chi.Router) {
-			r.Get("/", s.getSkill)
-			r.Get("/files/*", s.getSkillFile)
-			r.Patch("/meta", s.updateSkillMeta)
-			r.Get("/install.sh", s.installScript)
-			r.Get("/archive.tar.gz", s.archive)
-		})
-	})
+	// Everything that reads or changes skills belongs to the signed-in caller's workspace.
+	mine := r.With(s.withSession)
+	mine.Get("/api/skills", s.listSkills)
+	mine.Get("/api/skills/{name}", s.getSkill)
+	mine.Get("/api/skills/{name}/files/*", s.getSkillFile)
+	mine.Patch("/api/skills/{name}/meta", s.updateSkillMeta)
+	mine.Get("/api/categories", s.listCategories)
+	mine.Post("/api/imports/github", s.importFromGitHub)
+	mine.Post("/api/imports/upload", s.importUpload)
 
-	r.Get("/api/categories", s.listCategories)
-	r.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
-	r.Post("/api/imports/github", s.importFromGitHub)
-	r.Post("/api/imports/upload", s.importUpload)
+	// Install links are opened by a terminal or a download, with no sign-in. They are the
+	// owner's, or a user's under /u/<id> (the commands the API hands out already say which).
+	owner := r.With(s.ownerLinks)
+	owner.Get("/api/skills/{name}/install.sh", s.installScript)
+	owner.Get("/api/skills/{name}/archive.tar.gz", s.archive)
+	owner.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
+	r.Route("/u/{userID}", func(r chi.Router) {
+		r.Use(s.userLinks)
+		r.Get("/api/skills/{name}/install.sh", s.installScript)
+		r.Get("/api/skills/{name}/archive.tar.gz", s.archive)
+		r.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
+	})
 
 	return r
 }
@@ -74,7 +79,7 @@ func cors(configured string) func(http.Handler) http.Handler {
 				h := w.Header()
 				h.Set("Access-Control-Allow-Origin", origin)
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Content-Type")
+				h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 				h.Add("Vary", "Origin")
 			}
 			if r.Method == http.MethodOptions {

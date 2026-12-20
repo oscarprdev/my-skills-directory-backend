@@ -19,6 +19,9 @@ type Config struct {
 	AnthropicAPIKey string
 	AnthropicModel  string
 	GitHubToken     string
+	AuthURL         string   // Auth Manager; empty runs the API open, with one shared workspace
+	AuthAppID       string   // this app's slug in Auth Manager
+	OwnerEmails     []string // users who work in SKILLS_DIR; everybody else gets a private workspace
 }
 
 // Load reads .env files (without overriding real environment variables) and builds a Config.
@@ -49,6 +52,9 @@ func Load() (Config, error) {
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
 		AnthropicModel:  env("ANTHROPIC_MODEL", "claude-sonnet-5-5"),
 		GitHubToken:     os.Getenv("GITHUB_TOKEN"),
+		AuthURL:         strings.TrimRight(env("AUTH_URL", ""), "/"),
+		AuthAppID:       env("AUTH_APP_ID", "my-skills-directory"),
+		OwnerEmails:     splitList(env("OWNER_EMAIL", "")),
 	}, nil
 }
 
@@ -95,4 +101,15 @@ func loadDotEnv(paths ...string) {
 		}
 		f.Close()
 	}
+}
+
+// splitList splits a comma separated list, dropping blanks.
+func splitList(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }

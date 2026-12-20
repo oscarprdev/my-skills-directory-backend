@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 func TestInstallEndpoints(t *testing.T) {
@@ -66,18 +66,20 @@ func TestInstallScriptEndToEnd(t *testing.T) {
 		}
 	}
 
-	deps := testDeps(t, seedSkills(t))
+	root := seedSkills(t)
+	deps := testDeps(t, root)
 	// The script needs the server URL, and the router needs the script, so bind the handler late.
 	var router http.Handler
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		router.ServeHTTP(w, r)
 	}))
 	defer srv.Close()
-	deps.Installer = install.New(srv.URL)
+	ws := testWorkspace(t, root, srv.URL)
+	deps.Workspaces = workspace.NewSingle(ws)
 	router = NewRouter(deps)
 
 	project := t.TempDir()
-	script := deps.Installer.Script("alpha")
+	script := ws.Installer.Script("alpha")
 	run := func(args ...string) (string, error) {
 		cmd := exec.Command("sh", append([]string{"-s", "--"}, args...)...)
 		cmd.Dir = project

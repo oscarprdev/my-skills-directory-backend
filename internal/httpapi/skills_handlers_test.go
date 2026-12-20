@@ -9,9 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
-	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 func seedSkills(t *testing.T) string {
@@ -36,16 +35,20 @@ func seedSkills(t *testing.T) string {
 
 func testDeps(t *testing.T, root string) Deps {
 	t.Helper()
-	store, err := catalog.Open(filepath.Join(root, ".catalog.json"))
+	return Deps{
+		Workspaces:    workspace.NewSingle(testWorkspace(t, root, "http://skills.test")),
+		Auth:          auth.Open{},
+		AllowedOrigin: "http://localhost:3000",
+	}
+}
+
+func testWorkspace(t *testing.T, root, publicURL string) *workspace.Workspace {
+	t.Helper()
+	ws, err := workspace.Open(root, filepath.Join(root, ".catalog.json"), publicURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Deps{
-		Skills:        skills.NewRepository(root),
-		Catalog:       store,
-		Installer:     install.New("http://skills.test"),
-		AllowedOrigin: "http://localhost:3000",
-	}
+	return ws
 }
 
 func newTestRouter(t *testing.T, root string) http.Handler {
