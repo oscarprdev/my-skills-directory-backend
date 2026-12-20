@@ -42,6 +42,28 @@ All settings live in `.env` (see `.env.example`). Relative paths resolve from th
 | `PUBLIC_URL` | `http://localhost:8787` | Base URL baked into install commands |
 | `PORT` | `8787` | API port |
 | `ALLOWED_ORIGIN` | `http://localhost:3000` | CORS origins of the UI (comma separated). Any localhost port is always allowed |
+| `AUTH_URL` | empty | Auth Manager, e.g. `https://tiny-auth-manager.vercel.app`. Empty runs the API open, with no sign-in and one shared workspace |
+| `AUTH_APP_ID` | `my-skills-directory` | This app's slug in Auth Manager |
+| `OWNER_EMAIL` | empty | Emails (comma separated) that work in `SKILLS_DIR`. Every other user gets a private, empty workspace |
+
+## Who sees which skills
+
+With `AUTH_URL` set, every request carries `Authorization: Bearer <token>` from Auth Manager and is answered from the caller's own workspace:
+
+- The users in `OWNER_EMAIL` work in `SKILLS_DIR`, the folder committed to this repo.
+- Everyone else, the demo account included, gets an empty workspace at `$DATA_DIR/users/<user id>/skills`, with its own catalog. Nothing is shared between users. Those folders live on the container's disk, so they reset on redeploy unless `DATA_DIR` is on a volume.
+- With `OWNER_EMAIL` empty nobody is the owner: every user starts empty and `SKILLS_DIR` is not served.
+
+Install links (`install.sh`, `archive.tar.gz`) are opened by a terminal or a download with no sign-in, so they are public. The owner's stay at `/api/skills/...`, a user's live under `/u/<user id>/api/skills/...`, and the install commands the API returns already point at the right one.
+
+To call the API from curl, sign in to Auth Manager and use the token it returns in the `set-auth-token` header:
+
+```bash
+TOKEN=$(curl -si -X POST "$AUTH_URL/api/auth/sign-in/email" \
+  -H "Content-Type: application/json" -H "x-app-id: my-skills-directory" -H "Origin: $UI_ORIGIN" \
+  -d '{"email":"me@example.com","password":"..."}' | awk -F': ' 'tolower($1)=="set-auth-token"{print $2}' | tr -d '\r')
+curl -H "Authorization: Bearer $TOKEN" "$API/api/skills"
+```
 
 ## How skills are stored
 

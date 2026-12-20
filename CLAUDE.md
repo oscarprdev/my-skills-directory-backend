@@ -22,6 +22,8 @@ cmd/server/                entrypoint, wiring, provider selection
 internal/config/           env + .env loading
 internal/fsutil/           safe path joins, file listing
 internal/skills/           read skill folders, parse SKILL.md, publish drafts
+internal/auth/             Auth Manager token check (Verifier strategy: Manager, Open)
+internal/workspace/        which skills a caller sees (Resolver strategy: Single, PerUser)
 internal/catalog/          category per skill (skills/.catalog.json)
 internal/install/          install commands, install.sh, tar.gz archives
 internal/importer/         Source interface; GitHub download and browser folder upload staging
