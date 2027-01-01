@@ -282,7 +282,7 @@ Publishes or re-publishes. The server runs the whole check again. Takes name, de
 |---|---|---|
 | 400 | | invalid name or body, or no `revision` |
 | 404 | | no such private skill |
-| 409 | `changed` | the skill changed since the check. Body also has `report: CheckReport`: show it and let the user confirm again |
+| 409 | `changed` | the skill changed since the check, or you unpublished something while this publish was running. Body also has `report: CheckReport`: show it and let the user confirm again |
 | 409 | `limit` | the user already has 50 published skills |
 | 422 | `unsafe` | blocked. Body also has `report: CheckReport` |
 

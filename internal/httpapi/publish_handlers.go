@@ -105,8 +105,9 @@ func (s *server) checkPublication(w http.ResponseWriter, r *http.Request) {
 }
 
 // publishDraft checks and publishes under the name lock, so no delete or unpublish can slip
-// in between.
+// in between. One that got the lock first, while this request was waiting, refuses it.
 func (s *server) publishDraft(ws *workspace.Workspace, session *auth.Session, name, revision string) (published.Skill, bool, safety.Report, error) {
+	removals := s.Published.Removals(session.UserID) // before waiting for the lock
 	defer s.names.lock(name)()
 	report, draft, err := s.checkSkill(ws, name)
 	switch {
@@ -117,7 +118,10 @@ func (s *server) publishDraft(ws *workspace.Workspace, session *auth.Session, na
 	case report.Revision != revision:
 		return published.Skill{}, false, report, errChanged
 	}
-	sk, created, err := s.Published.Publish(session, draft)
+	sk, created, err := s.Published.Publish(session, draft, removals)
+	if errors.Is(err, published.ErrRemoved) {
+		err = errChanged // the publisher confirms again
+	}
 	return sk, created, report, err
 }
 

@@ -49,6 +49,9 @@ const (
 	filesDir        = "files"
 )
 
+// ErrRemoved means the user unpublished something while this publish was under way.
+var ErrRemoved = errors.New("unpublished while publishing")
+
 // ErrLimit means the user cannot publish any more skills.
 var ErrLimit = fmt.Errorf("you already have %d published skills, unpublish one first", MaxPerUser)
 
@@ -119,11 +122,12 @@ type Store struct {
 	// mu guards the index and the folders: reads of files hold it too.
 	mu       sync.RWMutex
 	accounts map[string]*account
+	removals map[string]uint64 // unpublishes per user since start
 }
 
 // Open scans dir. A broken entry is logged and skipped.
 func Open(dir string) (*Store, error) {
-	s := &Store{dir: dir, accounts: map[string]*account{}}
+	s := &Store{dir: dir, accounts: map[string]*account{}, removals: map[string]uint64{}}
 	users, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
@@ -211,8 +215,9 @@ func Revision(category string, files []safety.File) string {
 }
 
 // Publish stores draft as the caller's snapshot, replacing an earlier one. created reports
-// that there was none. The caller must have checked the draft.
-func (s *Store) Publish(session *auth.Session, draft Draft) (Skill, bool, error) {
+// that there was none. removals is what Removals answered when the request started. The
+// caller must have checked the draft.
+func (s *Store) Publish(session *auth.Session, draft Draft, removals uint64) (Skill, bool, error) {
 	userID := session.UserID
 	if !workspace.ValidUserID(userID) || !skills.ValidNewName(draft.Name) {
 		return Skill{}, false, skills.ErrInvalidName
@@ -220,6 +225,9 @@ func (s *Store) Publish(session *auth.Session, draft Draft) (Skill, bool, error)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.removals[userID] != removals {
+		return Skill{}, false, ErrRemoved
+	}
 	a := s.accounts[userID]
 	if a == nil {
 		a = &account{skills: map[string]entry{}}
@@ -303,26 +311,41 @@ func (s *Store) Publish(session *auth.Session, draft Draft) (Skill, bool, error)
 	return a.skill(userID, e), !replacing, nil
 }
 
+// Removals counts the unpublishes of a user. A publish reads it when it starts and hands it
+// to Publish, which refuses when something was removed in between.
+func (s *Store) Removals(userID string) uint64 {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.removals[userID]
+}
+
 // Unpublish removes the user's snapshot of name. It is not an error when there is none.
 //
 // The skill leaves the index first and its folder is then moved aside in one rename, so that a
-// failure while deleting never brings it back. If even the rename fails the error is returned,
-// and calling again retries from what is on disk.
+// failure while deleting never brings it back. If the rename fails, its publication.json is
+// removed instead. If that fails too the error is returned, and calling again retries.
 func (s *Store) Unpublish(userID, name string) error {
 	if !workspace.ValidUserID(userID) || !skills.ValidNewName(name) {
 		return nil // nothing can have been published under these
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.removals[userID]++
 	if a := s.accounts[userID]; a != nil {
 		delete(a.skills, name)
 	}
 	parent := s.skillsDir(userID)
+	dir := filepath.Join(parent, name)
 	aside := filepath.Join(parent, ".aside-"+randomSuffix())
-	if err := os.Rename(filepath.Join(parent, name), aside); errors.Is(err, fs.ErrNotExist) {
+	if err := os.Rename(dir, aside); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	} else if err != nil {
-		return fmt.Errorf("unpublish: %w", err)
+		// A snapshot without publication.json is never loaded, so removing it alone keeps
+		// the skill gone after a restart.
+		if rm := os.Remove(filepath.Join(dir, publicationFile)); rm != nil && !errors.Is(rm, fs.ErrNotExist) {
+			return fmt.Errorf("unpublish: %w", errors.Join(err, rm))
+		}
+		aside = dir
 	}
 	if err := os.RemoveAll(aside); err != nil {
 		log.Printf("published: remove %s: %v", aside, err)
