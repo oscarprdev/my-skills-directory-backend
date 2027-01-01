@@ -56,9 +56,11 @@ const (
 	// package.json" is prose. After -c, and -e or -m of a language, a file is data.
 	runner = `(?:` + runnerPath + `(?:(?i:` + shells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:` + shellFlags + `))*` +
 		`|` + runnerPath + languages + `(?:\.exe)?(?:\s+(?:` + languageFlags + `))*)`
-	documentDir = `(?:\$\([^()]*\)|[\w./~${}*?@%+:=-])*`
-	document    = `(?:` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)|(?:` + documentDir + `/)?(?:README|LICENSE|NOTICE|CHANGELOG|AUTHORS))` + documentEnd
-	documentEnd = `(?:$|[^\w./-]|\.(?:\W|$))`
+	// A folder may be written as a placeholder: "<skill-dir>/setup.txt".
+	documentDir  = `(?:\$\([^()]*\)|<[\w .-]{1,40}>|\[[\w.-]{1,40}\]|[\w./~${}*?@%+:=-])*`
+	documentName = `(?:` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)|(?:` + documentDir + `/)?(?:README|LICENSE|NOTICE|CHANGELOG|AUTHORS))`
+	document     = documentName + documentEnd
+	documentEnd  = `(?:$|[^\w./-]|\.(?:\W|$))`
 	// noun is a word before a name that makes it a description: "the node package.json".
 	noun   = `(?:((?i:the|an?|this|that|your|our|its|their|each|every|any|open))\s+)?`
 	reader = `(?:cat|tac|head|tail|sed|awk|grep|tr|less|more|type|get-content|gc|echo|printf)`
@@ -66,13 +68,13 @@ const (
 
 var (
 	// documentRun captures the noun and the runner with its flags.
-	documentRun = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(` + runner + `)(?:\s+\[?|\s*\d?<\s*)` + document)
+	documentRun = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(` + runner + `)(?:\s+[\[\x60]?|\s*\d?<\s*)` + document)
 	// documentSource is source or "." given a path. A bare name only counts where a command starts.
 	documentSource = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(source|\.)\s+` + documentDir + `/` + document)
 	documentFed    = []*regexp.Regexp{
 		regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+[.)])\s+)?|[;&|(:$\x60]\s*|\b(?i:run|execute|use|using|call|invoke|try|then|do|sudo|exec|command|builtin)\s+|\b\w+=\S*\s+)(?:source|\.)\s+` + document),
 		regexp.MustCompile(`(?:^|[^\w.-])(?:` + runner + `|eval|source|\.)(?:\s+-{1,2}[\w-]*)*(?:\s*(?:<{1,3}\s*)?(?:<\(|\$\()|\s+(?:<{3}\s*)?\x60)\s*(?:` + reader + `\b[^)|;&]*?\s|<\s*)` + document),
-		regexp.MustCompile(`<\s*` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)\s+(?:\w+\s+)?` + runner + `\s*(?:$|[;&|)\x60])`),
+		regexp.MustCompile(`<\s*` + documentName + `\s+(?:\w+\s+)?` + runner + `\s*(?:$|[;&|)\x60])`),
 		regexp.MustCompile(`(?:^|[^\w.-])` + runner + `\s+-s\b[^|;&<]*<\s*` + document),
 	}
 	// documentRead is a text file read into a pipe, and programInto an interpreter that takes its program from it.
