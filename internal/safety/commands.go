@@ -228,6 +228,9 @@ func unquote(s string) string {
 		if unicode.Is(unicode.Cf, r) {
 			return -1
 		}
+		if unicode.Is(unicode.Zs, r) {
+			return ' ' // a no-break space reads as a space, and \s only knows ASCII
+		}
 		return r
 	}, s)
 	return strings.NewReplacer("${IFS}", " ", "$IFS", " ", "$'", "", `"`, "", `'`, "", `\`, "").Replace(s)
