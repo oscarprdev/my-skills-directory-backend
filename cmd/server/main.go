@@ -57,11 +57,12 @@ func main() {
 	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Workspaces:    workspaces,
-		Auth:          verifier,
-		Importer:      importer.NewGitHubSource(cfg.GitHubToken),
-		Links:         signer,
-		AllowedOrigin: cfg.AllowedOrigin,
+		Workspaces:     workspaces,
+		Auth:           verifier,
+		Importer:       importer.NewGitHubSource(cfg.GitHubToken),
+		PublicImporter: importer.NewPublicGitHubSource(cfg.GitHubToken),
+		Links:          signer,
+		AllowedOrigin:  cfg.AllowedOrigin,
 	})
 
 	srv := &http.Server{

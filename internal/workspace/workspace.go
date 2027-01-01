@@ -28,6 +28,8 @@ type Workspace struct {
 	Skills    *skills.Repository
 	Catalog   *catalog.Store
 	Installer *install.Installer
+	// IsOwner marks the shipped workspace: only its users may import with the server's GitHub access.
+	IsOwner bool
 }
 
 // Open builds a workspace over a skills folder. The install commands point at publicURL and
@@ -64,7 +66,10 @@ type Resolver interface {
 type Single struct{ ws *Workspace }
 
 // NewSingle returns a Resolver that always answers with ws.
-func NewSingle(ws *Workspace) *Single { return &Single{ws: ws} }
+func NewSingle(ws *Workspace) *Single {
+	ws.IsOwner = true
+	return &Single{ws: ws}
+}
 
 // For returns the shared workspace.
 func (r *Single) For(*auth.Session) (*Workspace, error) { return r.ws, nil }
@@ -100,6 +105,7 @@ func NewPerUser(owner *Workspace, ownerEmails []string, usersDir, publicURL stri
 			owners[e] = true
 		}
 	}
+	owner.IsOwner = true
 	return &PerUser{
 		owner:     owner,
 		owners:    owners,

@@ -17,11 +17,12 @@ import (
 
 // Deps are the collaborators the HTTP layer needs. They are injected so tests can swap them.
 type Deps struct {
-	Workspaces    workspace.Resolver
-	Auth          auth.Verifier
-	Importer      importer.Source
-	Links         *links.Signer
-	AllowedOrigin string
+	Workspaces     workspace.Resolver
+	Auth           auth.Verifier
+	Importer       importer.Source // the owner's, which may read private repositories
+	PublicImporter importer.Source // everybody else's
+	Links          *links.Signer
+	AllowedOrigin  string
 }
 
 type server struct {

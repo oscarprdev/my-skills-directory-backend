@@ -52,7 +52,11 @@ func (s *server) importFromGitHub(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
-	fetched, err := s.Importer.Fetch(ctx, req.URL, tmp)
+	source := s.PublicImporter
+	if workspaceOf(r).IsOwner {
+		source = s.Importer
+	}
+	fetched, err := source.Fetch(ctx, req.URL, tmp)
 	if err != nil {
 		writeError(w, err)
 		return
