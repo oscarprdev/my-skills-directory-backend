@@ -42,11 +42,14 @@ var (
 // A $(...) never crosses a parenthesis and a flag value never crosses a pipe, which keeps
 // the repeated searches over a line short.
 const (
-	languages  = `(?:python[\d.]*|node|nodejs|deno|bun|perl|ruby|php|pwsh|powershell)`
-	runnerPath = `(?:[\w./~${}-]*/)?`
-	longFlags  = `--?|--(?:rcfile|init-file|require|import|loader)\s+[^\s|;&]+|--[\w-]+(?:=[^\s|;&]*|\s+[\w:=-]+)?`
-	redirect   = `(?:\d*|&)>>?(?:&\d|\s*[\w./~${}-]+)`
-	shellFlags = `[-+][abd-zA-Z]*[oO]\s+\w+|[-+][abd-zA-Z]+|` + longFlags + `|` + redirect
+	languages = `(?:python[\d.]*|pypy[\d.]*|node|nodejs|ts-node|tsx|deno|bun|uv\s+run|perl|ruby|php|pwsh|powershell` +
+		`|lua[\d.]*|luajit|tclsh[\d.]*|Rscript|osascript)`
+	// documentShells adds the less common shells to the ones every command rule knows.
+	documentShells = `(?:` + shells + `|rbash|mksh|yash|ksh93)`
+	runnerPath     = `(?:[\w./~${}-]*/)?`
+	longFlags      = `--?|--(?:rcfile|init-file|require|import|loader)\s+[^\s|;&]+|--[\w-]+(?:=[^\s|;&]*|\s+[\w:=-]+)?`
+	redirect       = `(?:\d*|&)>>?(?:&\d|\s*[\w./~${}-]+)`
+	shellFlags     = `[-+][abd-zA-Z]*[oO]\s+\w+|[-+][abd-zA-Z]+|` + longFlags + `|` + redirect
 	// A value is only taken where it cannot be mistaken for the script: "python -I a.py b.json".
 	valueFlags    = `-r\s+[^\s|;&]+|-I\s+(?:\.{1,2}|[\w-]+)(?:/(?:\.{1,2}|[\w-]+))*/?|-d\s+[\w.]+=[^\s|;&]*|-[WX]\s+[\w:=-]+`
 	attachedFlags = `-[IrWXCd][^\s|;&]+|-[abdf-ln-zA-Z]*\d[\w.]*`
@@ -54,7 +57,7 @@ const (
 		`|-[abdf-ln-zA-Z]+|` + longFlags + `|` + redirect
 	// runner is an interpreter with its flags. Names are lower case, except for shells: "Node
 	// package.json" is prose. After -c, and -e or -m of a language, a file is data.
-	runner = `(?:` + runnerPath + `(?:(?i:` + shells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:` + shellFlags + `))*` +
+	runner = `(?:` + runnerPath + `(?:(?i:` + documentShells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:` + shellFlags + `))*` +
 		`|` + runnerPath + languages + `(?:\.exe)?(?:\s+(?:` + languageFlags + `))*)`
 	// A folder may be written as a placeholder: "<skill-dir>/setup.txt".
 	documentDir  = `(?:\$\([^()]*\)|<[\w .-]{1,40}>|\[[\w.-]{1,40}\]|[\w./~${}*?@%+:=-])*`
@@ -83,6 +86,7 @@ var (
 		// A shell found by name, a startup file, and PowerShell evaluating what it reads.
 		regexp.MustCompile(`\b(?:which|command\s+-[vV]|type\s+-[pP])\s+(?:` + shells + `|` + languages + `)\s*[)\x60]\s*` + document),
 		regexp.MustCompile(`\bBASH_ENV=` + document),
+		regexp.MustCompile(`\b[gmn]?awk\b[^|;&]*?\s-f\s*` + document),
 		regexp.MustCompile(`\b` + powershell + `\b[\s($]*\b(?i:get-content|gc|cat|type)\b[^|;&)]*?\s` + document),
 	}
 	// documentRead is a text file read into a pipe, and programInto an interpreter that takes its program from it.
@@ -120,7 +124,7 @@ func runsDocument(text string) int {
 }
 
 // shellName is a shell in lower case, which is not a description: "the bash setup.txt".
-var shellName = regexp.MustCompile(`(?:^|/)` + shells + `(?:\.exe)?$`)
+var shellName = regexp.MustCompile(`(?:^|/)` + documentShells + `(?:\.exe)?$`)
 
 // pipeComment is a comment after a pipe, which does not end the command.
 var pipeComment = regexp.MustCompile(`\|\s*#[^|]*$`)
