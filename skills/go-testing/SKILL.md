@@ -14,7 +14,7 @@ description: Use when writing, reviewing, or improving Go test code — includin
 ## Resource Routing
 
 - `scripts/gen-table-test.sh` - Run when generating a table-driven test scaffold.
-- `assets/table-test-template.go` - Use as a copyable table-test starting point. Remove the `//go:build ignore` line from the copy, or Go silently skips its tests.
+- `assets/table-test-template.go.tmpl` - Use as a copyable table-test starting point. Copy it to a `_test.go` file.
 - `references/TABLE-DRIVEN-TESTS.md` - Read when choosing table tests, subtests, or parallel test patterns.
 - `references/TEST-HELPERS.md` - Read when writing helpers, fixtures, cleanup, or test doubles.
 - `references/TEST-ORGANIZATION.md` - Read when structuring packages, black-box tests, or larger test suites.
@@ -89,7 +89,7 @@ goroutine — use `t.Error` instead.
 
 ## Table-Driven Tests
 
-> See `assets/table-test-template.go` when scaffolding a new table-driven test and need the canonical struct, loop, and subtest layout.
+> See `assets/table-test-template.go.tmpl` when scaffolding a new table-driven test and need the canonical struct, loop, and subtest layout.
 
 > **Advisory**: Use table-driven tests when many cases share identical logic.
 
