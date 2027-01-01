@@ -12,6 +12,8 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/published"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/safety"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
@@ -22,11 +24,15 @@ type Deps struct {
 	Importer       importer.Source // the owner's, which may read private repositories
 	PublicImporter importer.Source // everybody else's
 	Links          *links.Signer
+	Published      *published.Store
+	Checker        *safety.Checker
+	PublicURL      string // base of the links to published skills
 	AllowedOrigin  string
 }
 
 type server struct {
 	Deps
+	names nameLocks
 }
 
 // NewRouter builds the API router.
@@ -49,6 +55,9 @@ func NewRouter(d Deps) http.Handler {
 	mine.Get("/api/skills/{name}/files/*", s.getSkillFile)
 	mine.Patch("/api/skills/{name}/meta", s.updateSkillMeta)
 	mine.Delete("/api/skills/{name}", s.deleteSkill)
+	mine.Post("/api/skills/{name}/publish/check", s.checkPublication)
+	mine.Post("/api/skills/{name}/publish", s.publishSkill)
+	mine.Delete("/api/skills/{name}/publish", s.unpublishSkill)
 	mine.Get("/api/categories", s.listCategories)
 	mine.Post("/api/imports/github", s.importFromGitHub)
 	mine.Post("/api/imports/upload", s.importUpload)

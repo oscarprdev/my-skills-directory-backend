@@ -17,6 +17,8 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/httpapi"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/published"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/safety"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
@@ -56,12 +58,20 @@ func main() {
 		log.Printf("AUTH_URL is empty: no sign-in, everyone shares %s", cfg.SkillsDir)
 	}
 
+	store, err := published.Open(filepath.Join(cfg.DataDir, "published"))
+	if err != nil {
+		log.Fatalf("open published skills: %v", err)
+	}
+
 	router := httpapi.NewRouter(httpapi.Deps{
 		Workspaces:     workspaces,
 		Auth:           verifier,
 		Importer:       importer.NewGitHubSource(cfg.GitHubToken),
 		PublicImporter: importer.NewPublicGitHubSource(cfg.GitHubToken),
 		Links:          signer,
+		Published:      store,
+		Checker:        safety.NewChecker(safety.DefaultRules()...),
+		PublicURL:      cfg.PublicURL,
 		AllowedOrigin:  cfg.AllowedOrigin,
 	})
 

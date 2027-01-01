@@ -11,7 +11,15 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
-type workspaceKey struct{}
+type (
+	workspaceKey struct{}
+	sessionKey   struct{}
+)
+
+// sessionOf is who is calling, on routes behind withSession.
+func sessionOf(r *http.Request) *auth.Session {
+	return r.Context().Value(sessionKey{}).(*auth.Session)
+}
 
 // workspaceOf is the workspace a middleware chose for this request.
 func workspaceOf(r *http.Request) *workspace.Workspace {
@@ -35,6 +43,8 @@ func (s *server) withSession(next http.Handler) http.Handler {
 			writeError(w, err)
 			return
 		}
+		s.Published.TouchProfile(session)
+		r = r.WithContext(context.WithValue(r.Context(), sessionKey{}, session))
 		next.ServeHTTP(w, withWorkspace(r, ws))
 	})
 }

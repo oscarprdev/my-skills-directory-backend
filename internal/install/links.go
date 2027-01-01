@@ -30,6 +30,25 @@ type CategoryLinker interface {
 	CategoryURL(category string) string
 }
 
+// PublicLinks opens published skills: anyone can, and the links do not expire.
+type PublicLinks struct {
+	baseURL string
+	userID  string
+}
+
+// NewPublicLinks returns the links to the published skills of a user.
+func NewPublicLinks(baseURL, userID string) *PublicLinks {
+	return &PublicLinks{baseURL: strings.TrimRight(baseURL, "/"), userID: userID}
+}
+
+// SkillURL returns the public link to a file of a published skill.
+func (l *PublicLinks) SkillURL(name, file string) string {
+	return fmt.Sprintf("%s/api/users/%s/skills/%s/%s", l.baseURL, l.userID, name, file)
+}
+
+// Expires is nil: public links do not expire.
+func (l *PublicLinks) Expires() *time.Time { return nil }
+
 // SignedLinks opens private skills through short-lived signed URLs.
 type SignedLinks struct {
 	baseURL string

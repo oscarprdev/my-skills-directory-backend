@@ -51,7 +51,10 @@ type Open struct{}
 func (Open) Config() *Config { return nil }
 
 // Verify accepts anyone.
-func (Open) Verify(context.Context, string) (*Session, error) { return &Session{Name: "anyone"}, nil }
+func (Open) Verify(context.Context, string) (*Session, error) {
+	// A fixed identity, so publishing works in local development too.
+	return &Session{UserID: "local", Name: "Local user"}, nil
+}
 
 // Manager checks tokens against Auth Manager's get-session endpoint and
 // remembers the answers for a short while, so a busy editor doesn't call it

@@ -12,6 +12,8 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/published"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/safety"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
@@ -41,7 +43,13 @@ func testDeps(t *testing.T, root string) Deps {
 	if err != nil {
 		t.Fatal(err)
 	}
+	store, err := published.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	return Deps{
+		Published:     store,
+		Checker:       safety.NewChecker(safety.DefaultRules()...),
 		Workspaces:    workspace.NewSingle(testWorkspace(t, root, "http://skills.test", signer)),
 		Auth:          auth.Open{},
 		Links:         signer,
