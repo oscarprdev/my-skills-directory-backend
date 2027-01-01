@@ -318,7 +318,7 @@ These work on the caller's own workspace only and never show another user's skil
 
 - **Only the publisher removes a published skill.** `DELETE /api/skills/{name}/publish` and `DELETE /api/skills/{name}` act on the caller's own user id. There is no owner or admin delete.
 - A removed skill is gone at once from the published list and search, the users list and counts, the profile, the detail, its files, `install.sh` and the archive, and stays gone after a restart. Copies people already installed stay with them.
-- A publish that races with a delete or unpublish of the same skill waits for it or is removed by it: a deleted skill ends up with no public copy.
+- A publish that races with a delete or unpublish of the same skill is either removed by it or refused: no public copy is left.
 - Users listed together in `OWNER_EMAIL` share one private workspace but publish under their own ids. Deleting a shared private skill unpublishes **the caller's copy only**; the others stay public until their publishers unpublish them (`DELETE .../publish` works without the private skill).
 
 ### How install links work
