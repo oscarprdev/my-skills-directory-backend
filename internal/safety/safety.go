@@ -65,7 +65,7 @@ func NewChecker(rules ...Rule) *Checker { return &Checker{rules: rules} }
 
 // DefaultRules are the rules a skill must pass to be published.
 func DefaultRules() []Rule {
-	return []Rule{StructureRule{}, ClaudeRule{}}
+	return []Rule{StructureRule{}, ClaudeRule{}, CommandRule{}}
 }
 
 // Check runs every rule. found are the findings Load already made.
