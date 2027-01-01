@@ -128,34 +128,44 @@ func checkFrontmatter(found *collector, name string, f File) {
 func checkDynamic(found *collector, f File) {
 	const message = "Claude Code would run this command by itself when it reads the skill."
 	for i, line := range lines(f.Data) {
-		if commandFence.MatchString(line) {
-			found.block("dynamic-command", f.Path, i+1, message, line)
-			continue
-		}
-		var substituted map[int]bool // offsets where a substitution ends, built when needed
-		for at := 0; ; {
-			next := strings.Index(line[at:], "!`")
-			if next < 0 {
+		// A placeholder may be replaced by nothing, also between "!" and the backtick or
+		// between a fence and "!", so the line is read without them too.
+		for _, text := range []string{line, substitution.ReplaceAllString(line, "")} {
+			if excerpt, ok := dynamicCommand(text); ok {
+				found.block("dynamic-command", f.Path, i+1, message, excerpt)
 				break
 			}
-			at += next
-			// Claude Code only sees it at the start of a line or after whitespace. Anything that
-			// is not printable ASCII is treated as whitespace.
-			runs := at == 0 || line[at-1] < 0x21 || line[at-1] > 0x7E
-			if !runs {
-				if substituted == nil {
-					substituted = map[int]bool{}
-					for _, loc := range substitution.FindAllStringIndex(line, -1) {
-						substituted[loc[1]] = true
-					}
+		}
+	}
+}
+
+// dynamicCommand finds a command injection in one line and returns the part to show.
+func dynamicCommand(line string) (string, bool) {
+	if commandFence.MatchString(line) {
+		return line, true
+	}
+	var substituted map[int]bool // offsets where a substitution ends, built when needed
+	for at := 0; ; {
+		next := strings.Index(line[at:], "!`")
+		if next < 0 {
+			return "", false
+		}
+		at += next
+		// Claude Code only sees it at the start of a line or after whitespace. Anything that
+		// is not printable ASCII is treated as whitespace.
+		runs := at == 0 || line[at-1] < 0x21 || line[at-1] > 0x7E
+		if !runs {
+			if substituted == nil {
+				substituted = map[int]bool{}
+				for _, loc := range substitution.FindAllStringIndex(line, -1) {
+					substituted[loc[1]] = true
 				}
-				runs = substituted[at]
 			}
-			if runs {
-				found.block("dynamic-command", f.Path, i+1, message, line[at:])
-				break
-			}
-			at += len("!`")
+			runs = substituted[at]
 		}
+		if runs {
+			return line[at:], true
+		}
+		at += len("!`")
 	}
 }

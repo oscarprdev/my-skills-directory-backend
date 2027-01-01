@@ -10,8 +10,8 @@ import (
 // Commands are matched with Go regexps only, which run in linear time whatever the input.
 const (
 	downloaders  = `(?:curl|wget|fetch|irm|iwr|invoke-webrequest|invoke-restmethod)`
-	shells       = `(?:sh|bash|zsh|dash|ksh|fish)`
-	interpreters = `(?:` + shells + `|python[\d.]*|node|nodejs|deno|bun|perl|ruby|php|pwsh|powershell|iex|invoke-expression|source|\$\{?shell\}?)`
+	shells       = `(?:sh|bash|zsh|dash|ksh|fish|ash|csh|tcsh|busybox\s+a?sh)`
+	interpreters = `(?:` + shells + `|python[\d.]*|node|nodejs|deno|bun|perl|ruby|php|pwsh|powershell|iex|invoke-expression|source|\$\{?(?:shell|bash)\}?)`
 )
 
 var (
@@ -19,12 +19,12 @@ var (
 	pipeSource = regexp.MustCompile(`(?i)\b` + downloaders + `\b|\bdownloadstring\b|\bbase64\b[^|;&]*?\s(?:-[a-z]*d[a-z]*|--decode)\b`)
 	// pipedInto matches the command right after a pipe. Nothing in it crosses the next pipe.
 	pipedInto = regexp.MustCompile(`(?i)^\s*(?:[({\x60]\s*)?` +
-		`(?:(?:sudo|doas|env|nohup|exec|command|time|xargs|nice|stdbuf)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
+		`(?:(?:[\w./-]*/)?(?:sudo|doas|env|nohup|exec|command|time|timeout|setsid|xargs|nice|stdbuf)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
 		`(?:[\w./$~{}-]*/)?` + interpreters + `(?:\.exe)?(?:$|\.(?:\s|$)|[\s;&|)}\x60<>,:])`)
 
 	remoteRun = []*regexp.Regexp{
 		// A shell, eval or source given the output of a download.
-		regexp.MustCompile(`(?i)(?:\b(?:` + shells + `|eval|source|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(?:\s+-{1,2}[\w-]+)*\s*(?:<\s*)?(?:<\(|\$\()` +
+		regexp.MustCompile(`(?i)(?:\b(?:` + shells + `|eval|source|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(?:\s+-{1,2}[\w-]+)*\s*(?:<{1,3}\s*)?(?:<\(|\$\()` +
 			`|(?:\b(?:eval|source)|\s-[ce])\s*\x60` +
 			`|(?:^|[;&|\s(])\.\s+(?:<\s*)?(?:<\(|\$\())` +
 			`\s*(?:sudo\s+)?(?:[\w./-]*/)?` + downloaders + `\b`),
@@ -37,6 +37,14 @@ var (
 			`|\.\s+[\w./~$-]+|\./[\w.-]+|(?:\$home|~|/tmp)/[\w./-]+)`),
 	}
 )
+
+// documentRun is a bundled text file given to a shell or interpreter: a script under another name.
+var documentRun = regexp.MustCompile(`(?i)(?:(?:^|[\s;&|(\x60/])(?:` + shells + `|python[\d.]*|node|perl|ruby|php|pwsh|powershell)\s+(?:-[a-bd-z]+\s+)*(?:<\s*)?[\w./~${}-]+` +
+	`|(?:^|[\s;&|(\x60])(?:source|\.)\s+\.{1,2}/[\w./-]+)` +
+	`\.(?:txt|md|json|ya?ml|toml|csv)(?:$|[\s;&|)\x60]|\.(?:\s|$))`)
+
+// pipeComment is a comment after a pipe, which does not end the command.
+var pipeComment = regexp.MustCompile(`\|\s*#[^|]*$`)
 
 // warning is a command worth reading before the skill is used.
 type warning struct {
@@ -85,20 +93,31 @@ func logicalLines(data []byte) []logicalLine {
 		out   []logicalLine
 		b     strings.Builder
 		start int
+		piped bool
 	)
-	for i, line := range strings.Split(strings.ReplaceAll(string(data), "\r", "\n"), "\n") {
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	for i, line := range strings.Split(strings.ReplaceAll(text, "\r", "\n"), "\n") {
+		trimmed := strings.TrimRight(line, " \t")
+		if piped {
+			// A shell skips blank lines and comments after a pipe.
+			if rest := strings.TrimSpace(trimmed); rest == "" || strings.HasPrefix(rest, "#") {
+				continue
+			}
+			piped = false
+		}
 		if b.Len() == 0 {
 			start = i + 1
 		}
-		trimmed := strings.TrimRight(line, " \t")
 		if rest, ok := strings.CutSuffix(trimmed, `\`); ok {
 			b.WriteString(rest)
 			continue
 		}
 		// "| a | b |" is a table row, not a pipe that goes on.
-		if strings.HasSuffix(trimmed, "|") && !strings.HasPrefix(strings.TrimSpace(trimmed), "|") {
-			b.WriteString(trimmed)
+		command := pipeComment.ReplaceAllString(trimmed, "|")
+		if strings.HasSuffix(command, "|") && !strings.HasPrefix(strings.TrimSpace(command), "|") {
+			b.WriteString(command)
 			b.WriteByte(' ')
+			piped = true
 			continue
 		}
 		b.WriteString(line)
@@ -119,7 +138,7 @@ func unquote(s string) string {
 		}
 		return r
 	}, s)
-	return strings.NewReplacer("${IFS}", " ", "$IFS", " ", `"`, "", `'`, "", `\`, "").Replace(s)
+	return strings.NewReplacer("${IFS}", " ", "$IFS", " ", "$'", "", `"`, "", `'`, "", `\`, "").Replace(s)
 }
 
 func checkCommands(found *collector, file string, l logicalLine) {
@@ -146,6 +165,10 @@ func checkCommands(found *collector, file string, l logicalLine) {
 	}
 	if remote >= 0 {
 		found.block("remote-script", file, l.number, "Downloads a script and runs it.", excerpt(remote))
+	}
+
+	if loc := documentRun.FindStringIndex(text); loc != nil {
+		found.block("script", file, l.number, "Runs a bundled text file as a script.", excerpt(loc[0]))
 	}
 
 	for _, w := range warnings {

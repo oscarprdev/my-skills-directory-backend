@@ -95,7 +95,7 @@ The server refuses a skill that holds or runs anything by itself:
 | `path` | names outside `A-Z a-z 0-9 . _ -` or starting with `.` or `-` (so every dotfile), paths differing only in case |
 | `file-type` | anything but `.md .txt .json .yaml .yml .toml .csv` and `LICENSE NOTICE README CHANGELOG AUTHORS` |
 | `reserved-file` | agent, plugin and package config files (`settings.json`, `plugin.json`, `CLAUDE.md`, `AGENTS.md`, `package.json`, a nested `SKILL.md`, ...) and `hooks monitors bin commands agents skills node_modules` folders |
-| `script` | content starting with `#!` |
+| `script` | content starting with `#!`, or a command that hands a text file of the skill to a shell or interpreter (`sh ./setup.txt`) |
 | `binary`, `hidden-text` | control characters, invalid UTF-8, bidi and tag characters |
 | `name` | a name that is not kebab-case |
 | `frontmatter` | a missing or unusual `SKILL.md` header, a `name` that does not match, no `description`, and any key outside `name description license compatibility metadata version author tags when_to_use argument-hint arguments paths effort disable-model-invocation user-invocable disallowed-tools` |
