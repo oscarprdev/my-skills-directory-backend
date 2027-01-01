@@ -22,6 +22,7 @@ type Config struct {
 	AuthURL         string   // Auth Manager; empty runs the API open, with one shared workspace
 	AuthAppID       string   // this app's slug in Auth Manager
 	OwnerEmails     []string // users who work in SKILLS_DIR; everybody else gets a private workspace
+	LinkSecret      string   // signs private install links; empty uses a random key per process
 }
 
 // Load reads .env files (without overriding real environment variables) and builds a Config.
@@ -55,6 +56,7 @@ func Load() (Config, error) {
 		AuthURL:         strings.TrimRight(env("AUTH_URL", ""), "/"),
 		AuthAppID:       env("AUTH_APP_ID", "my-skills-directory"),
 		OwnerEmails:     splitList(env("OWNER_EMAIL", "")),
+		LinkSecret:      env("LINK_SECRET", ""),
 	}, nil
 }
 
