@@ -91,10 +91,15 @@ var (
 	}
 	// documentRead is a text file read into a pipe, and programInto an interpreter that takes its program from it.
 	documentRead = regexp.MustCompile(`(?i:\b` + reader + `\b)[^|;&]*?[\s<]` + document)
-	programInto  = regexp.MustCompile(`^\s*(?:[({]\s*)?(?:(?:[\w./-]*/)?(?:sudo|doas|env|nohup|exec|command|time|timeout|setsid|xargs|nice|stdbuf)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
-		`(?:(?:` + runner + `|` + powershell + `)(?:\s+` + stdin + `)?|(?:source|\.)\s+` + stdin + `)\s*(?:$|[;&|)}\x60<>,:]|\d>|\.(?:\s|$))` +
+	// It has a single "^" so that it never scans past the command after a pipe.
+	programInto = regexp.MustCompile(`^\s*(?:` +
 		// xargs turns what it reads into the command of -c.
-		`|^\s*xargs\b[^|;&]*?\s(?:[\w./-]*/)?` + shells + `\s+-c(?:\s+\{\})?\s*(?:$|[;&|)])`)
+		`xargs\b[^|;&]*?\s(?:[\w./-]*/)?` + shells + `\s+-c(?:\s+\{\})?\s*(?:$|[;&|)])` +
+		`|(?:[({]\s*)?(?:(?:[\w./-]*/)?(?:sudo|doas|env|nohup|exec|command|time|timeout|setsid|xargs|nice|stdbuf|ssh|su|runuser|chroot|docker|podman|kubectl)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
+		`(?:(?:(?:` + runner + `|` + powershell + `)(?:\s+` + stdin + `)?|(?:source|\.)\s+` + stdin + `)\s*(?:$|[;&|)}\x60<>,:]|\d>|\.(?:\s|$))` +
+		// "-" and the -s of a shell read the program from the pipe, whatever arguments follow.
+		`|` + runner + `\s+-\s` +
+		`|` + runnerPath + documentShells + `(?:\.exe)?(?:\s+(?:` + shellFlags + `))*\s+-s\b))`)
 )
 
 // runsDocument finds where a line runs a bundled text file as a script, or returns -1.
