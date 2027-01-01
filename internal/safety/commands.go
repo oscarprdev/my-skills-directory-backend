@@ -38,10 +38,13 @@ var (
 	}
 )
 
-// documentRun is a bundled text file given to a shell or interpreter: a script under another name.
-var documentRun = regexp.MustCompile(`(?i)(?:(?:^|[\s;&|(\x60/])(?:` + shells + `|python[\d.]*|node|perl|ruby|php|pwsh|powershell)\s+(?:-[a-bd-z]+\s+)*(?:<\s*)?[\w./~${}-]+` +
-	`|(?:^|[\s;&|(\x60])(?:source|\.)\s+\.{1,2}/[\w./-]+)` +
-	`\.(?:txt|md|json|ya?ml|toml|csv)(?:$|[\s;&|)\x60]|\.(?:\s|$))`)
+// documentRun is a bundled text file given to a shell or interpreter: a script under another
+// name. It only matches where a command starts, in lower case, so that prose such as "the
+// Node package.json" stays publishable.
+var documentRun = regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+\.)\s+)?|[;&|(\x60]\s*|\b(?:[Rr]un|[Ee]xecute|then|sudo)\s+)` +
+	`(?:(?:[\w./-]*/)?(?:` + shells + `|python[\d.]*|node|perl|ruby|php|pwsh|powershell)\s+(?:-[a-bd-z]+\s+)*(?:<\s*)?[\w./~${}-]+` +
+	`|(?:source|\.)\s+\.{1,2}/[\w./-]+)` +
+	`\.(?i:txt|md|json|ya?ml|toml|csv)(?:$|[\s;&|)\x60]|\.(?:\s|$))`)
 
 // pipeComment is a comment after a pipe, which does not end the command.
 var pipeComment = regexp.MustCompile(`\|\s*#[^|]*$`)
@@ -100,7 +103,13 @@ func logicalLines(data []byte) []logicalLine {
 		trimmed := strings.TrimRight(line, " \t")
 		if piped {
 			// A shell skips blank lines and comments after a pipe.
-			if rest := strings.TrimSpace(trimmed); rest == "" || strings.HasPrefix(rest, "#") {
+			rest := strings.TrimSpace(trimmed)
+			if strings.HasPrefix(rest, "#") {
+				// Not part of the command, but an agent still reads it: "#" is also a heading.
+				out = append(out, logicalLine{line, i + 1})
+				continue
+			}
+			if rest == "" {
 				continue
 			}
 			piped = false
@@ -115,6 +124,9 @@ func logicalLines(data []byte) []logicalLine {
 		// "| a | b |" is a table row, not a pipe that goes on.
 		command := pipeComment.ReplaceAllString(trimmed, "|")
 		if strings.HasSuffix(command, "|") && !strings.HasPrefix(strings.TrimSpace(command), "|") {
+			if command != trimmed {
+				out = append(out, logicalLine{line, i + 1}) // the comment is read too
+			}
 			b.WriteString(command)
 			b.WriteByte(' ')
 			piped = true
