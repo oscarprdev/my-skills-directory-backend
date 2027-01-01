@@ -44,11 +44,18 @@ var (
 const (
 	languages  = `(?:python[\d.]*|node|nodejs|deno|bun|perl|ruby|php|pwsh|powershell)`
 	runnerPath = `(?:[\w./~${}-]*/)?`
-	longFlags  = `--?|--[\w-]+(?:=[^\s|;&]*|\s+[\w:=-]+)?`
+	longFlags  = `--?|--(?:rcfile|init-file|require|import|loader)\s+[^\s|;&]+|--[\w-]+(?:=[^\s|;&]*|\s+[\w:=-]+)?`
+	redirect   = `(?:\d*|&)>>?(?:&\d|\s*[\w./~${}-]+)`
+	shellFlags = `[-+][abd-zA-Z]*[oO]\s+\w+|[-+][abd-zA-Z]+|` + longFlags + `|` + redirect
+	// A value is only taken where it cannot be mistaken for the script: "python -I a.py b.json".
+	valueFlags    = `-r\s+[^\s|;&]+|-I\s+(?:\.{1,2}|[\w-]+)(?:/(?:\.{1,2}|[\w-]+))*/?|-d\s+[\w.]+=[^\s|;&]*|-[WX]\s+[\w:=-]+`
+	attachedFlags = `-[IrWXCd][^\s|;&]+|-[abdf-ln-zA-Z]*\d[\w.]*`
+	languageFlags = `run|-(?i:file|nologo|noprofile|noninteractive|executionpolicy\s+\w+)|` + valueFlags + `|` + attachedFlags +
+		`|-[abdf-ln-zA-Z]+|` + longFlags + `|` + redirect
 	// runner is an interpreter with its flags. Names are lower case, except for shells: "Node
 	// package.json" is prose. After -c, and -e or -m of a language, a file is data.
-	runner = `(?:` + runnerPath + `(?:(?i:` + shells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:[-+][abd-z]*o\s+\w+|-[abd-zA-Z]+|` + longFlags + `))*` +
-		`|` + runnerPath + languages + `(?:\.exe)?(?:\s+(?:run|-(?i:file|nologo|noprofile|noninteractive|executionpolicy\s+\w+)|-[WX]\s+[\w:=-]+|-[abdf-ln-zA-Z]+|` + longFlags + `))*)`
+	runner = `(?:` + runnerPath + `(?:(?i:` + shells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:` + shellFlags + `))*` +
+		`|` + runnerPath + languages + `(?:\.exe)?(?:\s+(?:` + languageFlags + `))*)`
 	documentDir = `(?:\$\([^()]*\)|[\w./~${}*?@%+:=-])*`
 	document    = `(?:` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)|(?:` + documentDir + `/)?(?:README|LICENSE|NOTICE|CHANGELOG|AUTHORS))` + documentEnd
 	documentEnd = `(?:$|[^\w./-]|\.(?:\W|$))`
