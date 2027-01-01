@@ -63,24 +63,34 @@ const (
 	documentEnd  = `(?:$|[^\w./-]|\.(?:\W|$))`
 	// noun is a word before a name that makes it a description: "the node package.json".
 	noun   = `(?:((?i:the|an?|this|that|your|our|its|their|each|every|any|open))\s+)?`
-	reader = `(?:cat|tac|head|tail|sed|awk|grep|tr|less|more|type|get-content|gc|echo|printf)`
+	reader = `(?:cat|tac|head|tail|sed|awk|grep|tr|less|more|type|get-content|gc|echo|printf` +
+		`|sort|uniq|cut|rev|nl|paste|strings|envsubst|iconv|dos2unix|xxd|jq|yq)`
+	stdin      = `/dev/(?:stdin|fd/0)`
+	powershell = `(?i:iex|invoke-expression)`
 )
 
 var (
 	// documentRun captures the noun and the runner with its flags.
-	documentRun = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(` + runner + `)(?:\s+[\[\x60]?|\s*\d?<\s*)` + document)
+	documentRun = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(` + runner + `)(?:\s+[\[\x60]?|(?:\s+` + stdin + `)?\s*\d?<\s*)` + document)
 	// documentSource is source or "." given a path. A bare name only counts where a command starts.
 	documentSource = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(source|\.)\s+` + documentDir + `/` + document)
 	documentFed    = []*regexp.Regexp{
-		regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+[.)])\s+)?|[;&|(:$\x60]\s*|\b(?i:run|execute|use|using|call|invoke|try|then|do|sudo|exec|command|builtin)\s+|\b\w+=\S*\s+)(?:source|\.)\s+` + document),
+		regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+[.)])\s+)?|[;&|(:$\x60]\s*|\b(?i:run|execute|use|using|call|invoke|try|then|do|sudo|exec|command|builtin|please)\s+|\s-c\s+|\b\w+=\S*\s+)(?:source|\.)\s+` + document),
 		regexp.MustCompile(`(?:^|[^\w.-])(?:` + runner + `|eval|source|\.)(?:\s+-{1,2}[\w-]*)*(?:\s*(?:<{1,3}\s*)?(?:<\(|\$\()|\s+(?:<{3}\s*)?\x60)\s*(?:` + reader + `\b[^)|;&]*?\s|<\s*)` + document),
 		regexp.MustCompile(`<\s*` + documentName + `\s+(?:\w+\s+)?` + runner + `\s*(?:$|[;&|)\x60])`),
 		regexp.MustCompile(`(?:^|[^\w.-])` + runner + `\s+-s\b[^|;&<]*<\s*` + document),
+		regexp.MustCompile(`(?:^|[^\w.-])(?:source|\.)\s+` + stdin + `\s*<\s*` + document),
+		// A shell found by name, a startup file, and PowerShell evaluating what it reads.
+		regexp.MustCompile(`\b(?:which|command\s+-[vV]|type\s+-[pP])\s+(?:` + shells + `|` + languages + `)\s*[)\x60]\s*` + document),
+		regexp.MustCompile(`\bBASH_ENV=` + document),
+		regexp.MustCompile(`\b` + powershell + `\b[\s($]*\b(?i:get-content|gc|cat|type)\b[^|;&)]*?\s` + document),
 	}
 	// documentRead is a text file read into a pipe, and programInto an interpreter that takes its program from it.
 	documentRead = regexp.MustCompile(`(?i:\b` + reader + `\b)[^|;&]*?[\s<]` + document)
 	programInto  = regexp.MustCompile(`^\s*(?:[({]\s*)?(?:(?:[\w./-]*/)?(?:sudo|doas|env|nohup|exec|command|time|timeout|setsid|xargs|nice|stdbuf)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
-		runner + `(?:\s+/dev/stdin)?\s*(?:$|[;&|)}\x60<>,:]|\d>|\.(?:\s|$))`)
+		`(?:(?:` + runner + `|` + powershell + `)(?:\s+` + stdin + `)?|(?:source|\.)\s+` + stdin + `)\s*(?:$|[;&|)}\x60<>,:]|\d>|\.(?:\s|$))` +
+		// xargs turns what it reads into the command of -c.
+		`|^\s*xargs\b[^|;&]*?\s(?:[\w./-]*/)?` + shells + `\s+-c(?:\s+\{\})?\s*(?:$|[;&|)])`)
 )
 
 // runsDocument finds where a line runs a bundled text file as a script, or returns -1.
