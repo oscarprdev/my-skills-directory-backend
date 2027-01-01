@@ -34,7 +34,12 @@ func (s *server) archive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	writeArchive(w, name, buf.Bytes())
+}
+
+// writeArchive serves a tar.gz built for a skill whose name is already validated.
+func writeArchive(w http.ResponseWriter, name string, data []byte) {
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.tar.gz"`, name))
-	w.Write(buf.Bytes())
+	w.Write(data)
 }

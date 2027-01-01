@@ -48,7 +48,16 @@ func NewRouter(d Deps) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	// Everything that reads or changes skills belongs to the signed-in caller's workspace.
+	// Published skills are for everyone, signed in or not.
+	r.Get("/api/published", s.listPublished)
+	r.Get("/api/users", s.listUsers)
+	r.Get("/api/users/{userID}", s.getUser)
+	r.Get("/api/users/{userID}/skills/{name}", s.getPublished)
+	r.Get("/api/users/{userID}/skills/{name}/files/*", s.getPublishedFile)
+	r.Get("/api/users/{userID}/skills/{name}/install.sh", s.publishedScript)
+	r.Get("/api/users/{userID}/skills/{name}/archive.tar.gz", s.publishedArchive)
+
+	// Everything that reads or changes a private skill belongs to the signed-in caller's workspace.
 	mine := r.With(s.withSession)
 	mine.Get("/api/skills", s.listSkills)
 	mine.Get("/api/skills/{name}", s.getSkill)

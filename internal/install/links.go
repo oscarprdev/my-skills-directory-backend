@@ -49,6 +49,11 @@ func (l *PublicLinks) SkillURL(name, file string) string {
 // Expires is nil: public links do not expire.
 func (l *PublicLinks) Expires() *time.Time { return nil }
 
+// Notice is what the install script of a published skill tells the person running it.
+func (l *PublicLinks) Notice() string {
+	return "Another user published this skill. It was checked automatically, which does not prove it is safe: read it before you use it."
+}
+
 // SignedLinks opens private skills through short-lived signed URLs.
 type SignedLinks struct {
 	baseURL string

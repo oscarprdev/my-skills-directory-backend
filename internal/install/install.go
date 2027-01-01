@@ -147,7 +147,8 @@ var scriptTmpl = template.Must(template.New("install").Parse(`#!/bin/sh
 # Usage: sh install.sh [--global | --dir <path>] [--force]
 set -eu
 
-SKILL={{.Skill}}
+{{with .Notice}}echo {{.}} >&2
+{{end}}SKILL={{.Skill}}
 ARCHIVE_URL={{.ArchiveURL}}
 TARGET=".claude/skills"
 FORCE=0
@@ -189,9 +190,14 @@ echo "Installed $SKILL -> $DEST"
 
 // Script renders the POSIX shell install script for a skill.
 func (i *Installer) Script(name string) string {
+	notice := ""
+	if n, ok := i.links.(interface{ Notice() string }); ok {
+		notice = shellQuote(n.Notice())
+	}
 	var b strings.Builder
 	_ = scriptTmpl.Execute(&b, map[string]string{
 		"Name":       commentText(name),
+		"Notice":     notice,
 		"Skill":      shellQuote(name),
 		"ArchiveURL": shellQuote(i.ArchiveURL(name)),
 	})
