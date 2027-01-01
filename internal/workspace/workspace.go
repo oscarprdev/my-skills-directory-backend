@@ -16,6 +16,7 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/install"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
 )
 
@@ -29,8 +30,13 @@ type Workspace struct {
 	Installer *install.Installer
 }
 
-// Open builds a workspace over a skills folder. The install commands point at publicURL.
-func Open(skillsDir, catalogPath, publicURL string) (*Workspace, error) {
+// Open builds a workspace over a skills folder. The install commands point at publicURL and
+// carry links signed by signer.
+func Open(skillsDir, catalogPath, publicURL string, signer *links.Signer) (*Workspace, error) {
+	return open(skillsDir, catalogPath, install.NewSignedLinks(publicURL, "", signer))
+}
+
+func open(skillsDir, catalogPath string, linker install.Linker) (*Workspace, error) {
 	store, err := catalog.Open(catalogPath)
 	if err != nil {
 		return nil, err
@@ -38,7 +44,7 @@ func Open(skillsDir, catalogPath, publicURL string) (*Workspace, error) {
 	return &Workspace{
 		Skills:    skills.NewRepository(skillsDir),
 		Catalog:   store,
-		Installer: install.New(publicURL),
+		Installer: install.New(linker),
 	}, nil
 }
 
@@ -79,6 +85,7 @@ type PerUser struct {
 	owners    map[string]bool
 	usersDir  string
 	publicURL string
+	signer    *links.Signer
 
 	mu    sync.Mutex
 	known map[string]*Workspace
@@ -86,7 +93,7 @@ type PerUser struct {
 
 // NewPerUser returns a Resolver where the users whose email is in ownerEmails share owner
 // and everyone else is on their own. Their install links live under publicURL/u/<id>.
-func NewPerUser(owner *Workspace, ownerEmails []string, usersDir, publicURL string) *PerUser {
+func NewPerUser(owner *Workspace, ownerEmails []string, usersDir, publicURL string, signer *links.Signer) *PerUser {
 	owners := map[string]bool{}
 	for _, e := range ownerEmails {
 		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
@@ -98,6 +105,7 @@ func NewPerUser(owner *Workspace, ownerEmails []string, usersDir, publicURL stri
 		owners:    owners,
 		usersDir:  usersDir,
 		publicURL: strings.TrimRight(publicURL, "/"),
+		signer:    signer,
 		known:     map[string]*Workspace{},
 	}
 }
@@ -133,7 +141,7 @@ func (r *PerUser) open(id string, create bool) (*Workspace, error) {
 	} else if _, err := os.Stat(root); err != nil {
 		return nil, ErrNotFound
 	}
-	ws, err := Open(root, filepath.Join(root, ".catalog.json"), r.publicURL+"/u/"+id)
+	ws, err := open(root, filepath.Join(root, ".catalog.json"), install.NewSignedLinks(r.publicURL, "/u/"+id, r.signer))
 	if err != nil {
 		return nil, err
 	}

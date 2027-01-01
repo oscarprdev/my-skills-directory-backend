@@ -39,7 +39,18 @@ func (s *server) withSession(next http.Handler) http.Handler {
 	})
 }
 
-// ownerLinks serves the public install links that name no user: they belong to the owner.
+// signedLink lets an install link through only with a valid signature for this exact path.
+func (s *server) signedLink(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.Links.Valid(r.URL.Path, r.URL.Query().Get("t")) {
+			writeCoded(w, http.StatusForbidden, "link_invalid", "this install link has expired or is not valid, copy a new one from the app")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ownerLinks serves the signed install links that name no user: they belong to the owner.
 // Install scripts run from a terminal with no sign-in, so these cannot ask for a token.
 func (s *server) ownerLinks(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +58,7 @@ func (s *server) ownerLinks(next http.Handler) http.Handler {
 	})
 }
 
-// userLinks serves the public install links of the user in the URL.
+// userLinks serves the signed install links of the user in the URL.
 func (s *server) userLinks(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ws, err := s.Workspaces.ByUserID(chi.URLParam(r, "userID"))

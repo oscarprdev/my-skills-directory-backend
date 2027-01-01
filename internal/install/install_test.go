@@ -9,25 +9,37 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
 )
 
-func TestCommands(t *testing.T) {
-	got := New("http://localhost:8080/").Commands("go-errors")
-	wantProject := "curl -fsSL http://localhost:8080/api/skills/go-errors/install.sh | sh"
-	if got.Project != wantProject {
-		t.Fatalf("Project = %q, want %q", got.Project, wantProject)
+func newInstaller(t *testing.T, baseURL string) *Installer {
+	t.Helper()
+	signer, err := links.NewSigner("", time.Hour)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got.Global != wantProject+" -s -- --global" {
+	return New(NewSignedLinks(baseURL, "", signer))
+}
+
+func TestCommands(t *testing.T) {
+	got := newInstaller(t, "http://localhost:8080/").Commands("go-errors")
+	wantPrefix := "curl -fsSL 'http://localhost:8080/api/skills/go-errors/install.sh?t="
+	if !strings.HasPrefix(got.Project, wantPrefix) || !strings.HasSuffix(got.Project, "' | sh") {
+		t.Fatalf("Project = %q, want %q...", got.Project, wantPrefix)
+	}
+	if got.Global != got.Project+" -s -- --global" {
 		t.Fatalf("Global = %q", got.Global)
 	}
 }
 
 func TestScriptEmbedsSkillAndArchiveURL(t *testing.T) {
-	script := New("https://skills.example.com").Script("readme-writer")
+	script := newInstaller(t, "https://skills.example.com").Script("readme-writer")
 	for _, want := range []string{
 		"#!/bin/sh",
 		"SKILL='readme-writer'",
-		"ARCHIVE_URL='https://skills.example.com/api/skills/readme-writer/archive.tar.gz'",
+		"ARCHIVE_URL='https://skills.example.com/api/skills/readme-writer/archive.tar.gz?t=",
 		"--global",
 		"--force",
 	} {

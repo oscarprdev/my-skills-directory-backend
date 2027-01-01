@@ -15,13 +15,14 @@ import (
 )
 
 type skillResponse struct {
-	Name        string           `json:"name"`
-	Description string           `json:"description"`
-	Category    string           `json:"category"`
-	FileCount   int              `json:"fileCount"`
-	UpdatedAt   time.Time        `json:"updatedAt"`
-	Install     install.Commands `json:"install"`
-	ArchiveURL  string           `json:"archiveUrl"`
+	Name             string           `json:"name"`
+	Description      string           `json:"description"`
+	Category         string           `json:"category"`
+	FileCount        int              `json:"fileCount"`
+	UpdatedAt        time.Time        `json:"updatedAt"`
+	Install          install.Commands `json:"install"`
+	ArchiveURL       string           `json:"archiveUrl"`
+	InstallExpiresAt *time.Time       `json:"installExpiresAt"`
 }
 
 type skillDetailResponse struct {
@@ -32,7 +33,10 @@ type skillDetailResponse struct {
 
 func toResponse(ws *workspace.Workspace, sk skills.Skill) skillResponse {
 	meta := ws.Catalog.Get(sk.Name)
+	expires := ws.Installer.Expires() // read first, so it is never later than the links' own
 	return skillResponse{
+		InstallExpiresAt: expires,
+
 		Name:        sk.Name,
 		Description: sk.Description,
 		Category:    meta.Category,

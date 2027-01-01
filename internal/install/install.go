@@ -6,12 +6,13 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 	"text/template"
+	"time"
+	"unicode"
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 )
@@ -22,43 +23,55 @@ type Commands struct {
 	Global  string `json:"global"`
 }
 
-// Installer knows the public base URL the install commands point to.
+// Installer builds install commands and scripts for the skills its links point to.
 type Installer struct {
-	baseURL string
+	links Linker
 }
 
-// New returns an Installer for the API reachable at baseURL.
-func New(baseURL string) *Installer {
-	return &Installer{baseURL: strings.TrimRight(baseURL, "/")}
-}
-
-// ScriptURL is where the install script for a skill is served.
-func (i *Installer) ScriptURL(name string) string {
-	return fmt.Sprintf("%s/api/skills/%s/install.sh", i.baseURL, name)
+// New returns an Installer that opens skills through links.
+func New(links Linker) *Installer {
+	return &Installer{links: links}
 }
 
 // ArchiveURL is where the tar.gz of a skill is served.
 func (i *Installer) ArchiveURL(name string) string {
-	return fmt.Sprintf("%s/api/skills/%s/archive.tar.gz", i.baseURL, name)
+	return i.links.SkillURL(name, ArchiveFile)
 }
 
-// Commands returns the install commands for a skill. Names are validated upstream,
-// so they are safe to place in a shell command unquoted.
+// Expires is when the links created now stop working, nil when they do not expire.
+func (i *Installer) Expires() *time.Time {
+	return i.links.Expires()
+}
+
+// Commands returns the install commands for a skill.
 func (i *Installer) Commands(name string) Commands {
-	base := "curl -fsSL " + i.ScriptURL(name) + " | sh"
-	return Commands{Project: base, Global: base + " -s -- --global"}
+	return pipeToShell(i.links.SkillURL(name, ScriptFile))
 }
 
-// CategoryScriptURL is where the install script for every skill of a category is served.
-func (i *Installer) CategoryScriptURL(category string) string {
-	return fmt.Sprintf("%s/api/categories/%s/install.sh", i.baseURL, url.PathEscape(category))
-}
-
-// CategoryCommands returns the install commands for a whole category. The URL is quoted because
-// category names can hold spaces and punctuation.
+// CategoryCommands returns the install commands for a whole category. They are empty when the
+// links cannot install categories.
 func (i *Installer) CategoryCommands(category string) Commands {
-	base := "curl -fsSL " + shellQuote(i.CategoryScriptURL(category)) + " | sh"
+	categories, ok := i.links.(CategoryLinker)
+	if !ok {
+		return Commands{}
+	}
+	return pipeToShell(categories.CategoryURL(category))
+}
+
+// pipeToShell always quotes the URL: an unquoted "?" is a glob in zsh.
+func pipeToShell(scriptURL string) Commands {
+	base := "curl -fsSL " + shellQuote(scriptURL) + " | sh"
 	return Commands{Project: base, Global: base + " -s -- --global"}
+}
+
+// commentText drops control characters, so a value placed in a "#" comment cannot start a new line.
+func commentText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, s)
 }
 
 // shellQuote wraps s in single quotes so a POSIX shell treats it literally.
@@ -67,13 +80,12 @@ func shellQuote(s string) string {
 }
 
 // CategoryScript renders a POSIX shell script that installs every named skill of a category.
-// Skills that are already installed are skipped unless --force is given. Skill names are validated
-// upstream, so only the category needs quoting.
+// Skills that are already installed are skipped unless --force is given. Every value is quoted.
 func (i *Installer) CategoryScript(category string, names []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `#!/bin/sh
 # Installs the %d skills of the %s category from My Skills Directory.
-# Usage: curl -fsSL %s | sh -s -- [--global | --dir <path>] [--force]
+# Usage: sh install.sh [--global | --dir <path>] [--force]
 set -eu
 
 TARGET=".claude/skills"
@@ -122,9 +134,9 @@ install_skill() {
   INSTALLED=$((INSTALLED + 1))
 }
 
-`, len(names), shellQuote(category), i.CategoryScriptURL(category))
+`, len(names), commentText(category))
 	for _, name := range names {
-		fmt.Fprintf(&b, "install_skill '%s' '%s'\n", name, i.ArchiveURL(name))
+		fmt.Fprintf(&b, "install_skill %s %s\n", shellQuote(name), shellQuote(i.ArchiveURL(name)))
 	}
 	b.WriteString("\necho \"Done: $INSTALLED installed, $SKIPPED skipped.\"\n")
 	return b.String()
@@ -132,11 +144,11 @@ install_skill() {
 
 var scriptTmpl = template.Must(template.New("install").Parse(`#!/bin/sh
 # Installs the "{{.Name}}" skill from My Skills Directory.
-# Usage: curl -fsSL {{.ScriptURL}} | sh -s -- [--global | --dir <path>] [--force]
+# Usage: sh install.sh [--global | --dir <path>] [--force]
 set -eu
 
-SKILL='{{.Name}}'
-ARCHIVE_URL='{{.ArchiveURL}}'
+SKILL={{.Skill}}
+ARCHIVE_URL={{.ArchiveURL}}
 TARGET=".claude/skills"
 FORCE=0
 
@@ -179,9 +191,9 @@ echo "Installed $SKILL -> $DEST"
 func (i *Installer) Script(name string) string {
 	var b strings.Builder
 	_ = scriptTmpl.Execute(&b, map[string]string{
-		"Name":       name,
-		"ScriptURL":  i.ScriptURL(name),
-		"ArchiveURL": i.ArchiveURL(name),
+		"Name":       commentText(name),
+		"Skill":      shellQuote(name),
+		"ArchiveURL": shellQuote(i.ArchiveURL(name)),
 	})
 	return b.String()
 }

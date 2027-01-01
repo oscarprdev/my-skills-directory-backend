@@ -11,6 +11,7 @@ import (
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
@@ -19,6 +20,7 @@ type Deps struct {
 	Workspaces    workspace.Resolver
 	Auth          auth.Verifier
 	Importer      importer.Source
+	Links         *links.Signer
 	AllowedOrigin string
 }
 
@@ -49,14 +51,15 @@ func NewRouter(d Deps) http.Handler {
 	mine.Post("/api/imports/github", s.importFromGitHub)
 	mine.Post("/api/imports/upload", s.importUpload)
 
-	// Install links are opened by a terminal or a download, with no sign-in. They are the
-	// owner's, or a user's under /u/<id> (the commands the API hands out already say which).
-	owner := r.With(s.ownerLinks)
+	// Install links are opened by a terminal or a download, with no sign-in, so they carry a
+	// signature instead. They are the owner's, or a user's under /u/<id>. The signature is
+	// checked first: a bad link learns nothing about which skills or users exist.
+	owner := r.With(s.signedLink, s.ownerLinks)
 	owner.Get("/api/skills/{name}/install.sh", s.installScript)
 	owner.Get("/api/skills/{name}/archive.tar.gz", s.archive)
 	owner.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)
 	r.Route("/u/{userID}", func(r chi.Router) {
-		r.Use(s.userLinks)
+		r.Use(s.signedLink, s.userLinks)
 		r.Get("/api/skills/{name}/install.sh", s.installScript)
 		r.Get("/api/skills/{name}/archive.tar.gz", s.archive)
 		r.Get("/api/categories/{name}/install.sh", s.categoryInstallScript)

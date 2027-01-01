@@ -22,10 +22,10 @@ func TestInstallEndpoints(t *testing.T) {
 		wantType    string
 		wantContain string
 	}{
-		{name: "script", target: "/api/skills/alpha/install.sh", wantStatus: http.StatusOK, wantType: "text/x-shellscript; charset=utf-8", wantContain: "SKILL='alpha'"},
-		{name: "archive", target: "/api/skills/alpha/archive.tar.gz", wantStatus: http.StatusOK, wantType: "application/gzip"},
-		{name: "script for unknown skill", target: "/api/skills/nope/install.sh", wantStatus: http.StatusNotFound},
-		{name: "archive for unknown skill", target: "/api/skills/nope/archive.tar.gz", wantStatus: http.StatusNotFound},
+		{name: "script", target: "/api/skills/alpha/install.sh", wantStatus: http.StatusForbidden},
+		{name: "archive", target: "/api/skills/alpha/archive.tar.gz", wantStatus: http.StatusForbidden},
+		{name: "script for unknown skill", target: "/api/skills/nope/install.sh", wantStatus: http.StatusForbidden},
+		{name: "archive for unknown skill", target: "/api/skills/nope/archive.tar.gz", wantStatus: http.StatusForbidden},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,8 +49,8 @@ func TestSkillResponseIncludesInstallCommands(t *testing.T) {
 	if err := json.Unmarshal(do(t, h, http.MethodGet, "/api/skills/alpha").Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	want := "curl -fsSL http://skills.test/api/skills/alpha/install.sh | sh"
-	if got.Install.Project != want {
+	want := "curl -fsSL 'http://skills.test/api/skills/alpha/install.sh?t="
+	if !strings.HasPrefix(got.Install.Project, want) {
 		t.Fatalf("install.project = %q, want %q", got.Install.Project, want)
 	}
 }
@@ -74,7 +74,7 @@ func TestInstallScriptEndToEnd(t *testing.T) {
 		router.ServeHTTP(w, r)
 	}))
 	defer srv.Close()
-	ws := testWorkspace(t, root, srv.URL)
+	ws := testWorkspace(t, root, srv.URL, deps.Links)
 	deps.Workspaces = workspace.NewSingle(ws)
 	router = NewRouter(deps)
 

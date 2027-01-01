@@ -16,8 +16,12 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/config"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/httpapi"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
+
+// linkTTL is how long a signed private install link works.
+const linkTTL = time.Hour
 
 func main() {
 	cfg, err := config.Load()
@@ -25,7 +29,15 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	owner, err := workspace.Open(cfg.SkillsDir, cfg.CatalogPath, cfg.PublicURL)
+	signer, err := links.NewSigner(cfg.LinkSecret, linkTTL)
+	if err != nil {
+		log.Fatalf("LINK_SECRET: %v", err)
+	}
+	if cfg.LinkSecret == "" {
+		log.Printf("LINK_SECRET is empty: install links stop working when the server restarts")
+	}
+
+	owner, err := workspace.Open(cfg.SkillsDir, cfg.CatalogPath, cfg.PublicURL, signer)
 	if err != nil {
 		log.Fatalf("open skills: %v", err)
 	}
@@ -36,7 +48,7 @@ func main() {
 	var workspaces workspace.Resolver = workspace.NewSingle(owner)
 	if cfg.AuthURL != "" {
 		verifier = auth.NewManager(cfg.AuthURL, cfg.AuthAppID, nil)
-		workspaces = workspace.NewPerUser(owner, cfg.OwnerEmails, filepath.Join(cfg.DataDir, "users"), cfg.PublicURL)
+		workspaces = workspace.NewPerUser(owner, cfg.OwnerEmails, filepath.Join(cfg.DataDir, "users"), cfg.PublicURL, signer)
 		if len(cfg.OwnerEmails) == 0 {
 			log.Printf("OWNER_EMAIL is empty: every user gets a private, empty workspace and nobody sees %s", cfg.SkillsDir)
 		}
@@ -48,6 +60,7 @@ func main() {
 		Workspaces:    workspaces,
 		Auth:          verifier,
 		Importer:      importer.NewGitHubSource(cfg.GitHubToken),
+		Links:         signer,
 		AllowedOrigin: cfg.AllowedOrigin,
 	})
 
