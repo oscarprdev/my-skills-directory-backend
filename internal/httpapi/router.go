@@ -34,6 +34,7 @@ func NewRouter(d Deps) http.Handler {
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer)
+	r.Use(hardenResponses)
 	r.Use(cors(d.AllowedOrigin))
 
 	r.Get("/api/health", func(w http.ResponseWriter, _ *http.Request) {
@@ -66,6 +67,16 @@ func NewRouter(d Deps) http.Handler {
 	})
 
 	return r
+}
+
+// hardenResponses stops browsers from guessing content types and from keeping answers that may
+// be private or may carry signed links.
+func hardenResponses(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // cors lets the web UI call the API from the browser. The configured origins are always allowed, and so is

@@ -138,11 +138,11 @@ func (s *server) deleteSkill(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) getSkillFile(w http.ResponseWriter, r *http.Request) {
-	data, err := workspaceOf(r).Skills.ReadFile(chi.URLParam(r, "name"), chi.URLParam(r, "*"))
+	file := chi.URLParam(r, "*")
+	data, err := workspaceOf(r).Skills.ReadFile(chi.URLParam(r, "name"), file)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write(data)
+	writeRawFile(w, file, data)
 }

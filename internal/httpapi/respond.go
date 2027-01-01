@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"mime"
 	"net/http"
+	"path"
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
@@ -55,6 +57,20 @@ func writeError(w http.ResponseWriter, err error) {
 		log.Printf("internal error: %v", err)
 		writeMessage(w, http.StatusInternalServerError, "internal error")
 	}
+}
+
+// writeRawFile serves a skill file, which anyone may have written. The type never comes from the
+// extension and the headers keep a browser from running the content on this origin.
+func writeRawFile(w http.ResponseWriter, filePath string, data []byte) {
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": path.Base(filePath)})
+	if disposition == "" {
+		disposition = "attachment"
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/plain; charset=utf-8")
+	h.Set("Content-Disposition", disposition)
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Write(data)
 }
 
 func decodeJSON(r *http.Request, v any) error {
