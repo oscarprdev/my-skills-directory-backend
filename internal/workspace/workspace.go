@@ -83,6 +83,9 @@ func (r *Single) ByUserID(string) (*Workspace, error) { return nil, ErrNotFound 
 // userID is what a user id may look like: it becomes a folder name, so nothing else gets in.
 var userID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
+// ValidUserID reports whether id is safe to use as a folder name.
+func ValidUserID(id string) bool { return userID.MatchString(id) }
+
 // PerUser gives the owner the shipped workspace and every other user a private one under
 // usersDir, created the first time they sign in.
 type PerUser struct {
@@ -131,7 +134,7 @@ func (r *PerUser) Owner() *Workspace { return r.owner }
 func (r *PerUser) ByUserID(id string) (*Workspace, error) { return r.open(id, false) }
 
 func (r *PerUser) open(id string, create bool) (*Workspace, error) {
-	if !userID.MatchString(id) {
+	if !ValidUserID(id) {
 		return nil, ErrNotFound
 	}
 	r.mu.Lock()
