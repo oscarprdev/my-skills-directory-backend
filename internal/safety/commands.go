@@ -38,13 +38,70 @@ var (
 	}
 )
 
-// documentRun is a bundled text file given to a shell or interpreter: a script under another
-// name. It only matches where a command starts, in lower case, so that prose such as "the
-// Node package.json" stays publishable.
-var documentRun = regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+\.)\s+)?|[;&|(\x60]\s*|\b(?:[Rr]un|[Ee]xecute|then|sudo)\s+)` +
-	`(?:(?:[\w./-]*/)?(?:` + shells + `|python[\d.]*|node|perl|ruby|php|pwsh|powershell)\s+(?:-[a-bd-z]+\s+)*(?:<\s*)?[\w./~${}-]+` +
-	`|(?:source|\.)\s+\.{1,2}/[\w./-]+)` +
-	`\.(?i:txt|md|json|ya?ml|toml|csv)(?:$|[\s;&|)\x60]|\.(?:\s|$))`)
+// Parts of the patterns for a bundled text file run as a script under another name.
+// A $(...) never crosses a parenthesis and a flag value never crosses a pipe, which keeps
+// the repeated searches over a line short.
+const (
+	languages  = `(?:python[\d.]*|node|nodejs|deno|bun|perl|ruby|php|pwsh|powershell)`
+	runnerPath = `(?:[\w./~${}-]*/)?`
+	longFlags  = `--?|--[\w-]+(?:=[^\s|;&]*|\s+[\w:=-]+)?`
+	// runner is an interpreter with its flags. Names are lower case, except for shells: "Node
+	// package.json" is prose. After -c, and -e or -m of a language, a file is data.
+	runner = `(?:` + runnerPath + `(?:(?i:` + shells + `)|\$\{?SHELL\}?)(?:\.exe)?(?:\s+(?:[-+][abd-z]*o\s+\w+|-[abd-zA-Z]+|` + longFlags + `))*` +
+		`|` + runnerPath + languages + `(?:\.exe)?(?:\s+(?:run|-(?i:file|nologo|noprofile|noninteractive|executionpolicy\s+\w+)|-[WX]\s+[\w:=-]+|-[abdf-ln-zA-Z]+|` + longFlags + `))*)`
+	documentDir = `(?:\$\([^()]*\)|[\w./~${}*?@%+:=-])*`
+	document    = `(?:` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)|(?:` + documentDir + `/)?(?:README|LICENSE|NOTICE|CHANGELOG|AUTHORS))` + documentEnd
+	documentEnd = `(?:$|[^\w./-]|\.(?:\W|$))`
+	// noun is a word before a name that makes it a description: "the node package.json".
+	noun   = `(?:((?i:the|an?|this|that|your|our|its|their|each|every|any|open))\s+)?`
+	reader = `(?:cat|tac|head|tail|sed|awk|grep|tr|less|more|type|get-content|gc|echo|printf)`
+)
+
+var (
+	// documentRun captures the noun and the runner with its flags.
+	documentRun = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(` + runner + `)(?:\s+\[?|\s*\d?<\s*)` + document)
+	// documentSource is source or "." given a path. A bare name only counts where a command starts.
+	documentSource = regexp.MustCompile(`(?:^|[^\w.-])` + noun + `(source|\.)\s+` + documentDir + `/` + document)
+	documentFed    = []*regexp.Regexp{
+		regexp.MustCompile(`(?:^\s*(?:(?:[-*+>$]|\d+[.)])\s+)?|[;&|(:$\x60]\s*|\b(?i:run|execute|use|using|call|invoke|try|then|do|sudo|exec|command|builtin)\s+|\b\w+=\S*\s+)(?:source|\.)\s+` + document),
+		regexp.MustCompile(`(?:^|[^\w.-])(?:` + runner + `|eval|source|\.)(?:\s+-{1,2}[\w-]*)*(?:\s*(?:<{1,3}\s*)?(?:<\(|\$\()|\s+(?:<{3}\s*)?\x60)\s*(?:` + reader + `\b[^)|;&]*?\s|<\s*)` + document),
+		regexp.MustCompile(`<\s*` + documentDir + `\.(?i:txt|md|json|ya?ml|toml|csv)\s+(?:\w+\s+)?` + runner + `\s*(?:$|[;&|)\x60])`),
+		regexp.MustCompile(`(?:^|[^\w.-])` + runner + `\s+-s\b[^|;&<]*<\s*` + document),
+	}
+	// documentRead is a text file read into a pipe, and programInto an interpreter that takes its program from it.
+	documentRead = regexp.MustCompile(`(?i:\b` + reader + `\b)[^|;&]*?[\s<]` + document)
+	programInto  = regexp.MustCompile(`^\s*(?:[({]\s*)?(?:(?:[\w./-]*/)?(?:sudo|doas|env|nohup|exec|command|time|timeout|setsid|xargs|nice|stdbuf)\b[^|;&]*?\s|\w+=[^\s|;&]*\s+)*` +
+		runner + `(?:\s+/dev/stdin)?\s*(?:$|[;&|)}\x60<>,:]|\d>|\.(?:\s|$))`)
+)
+
+// runsDocument finds where a line runs a bundled text file as a script, or returns -1.
+func runsDocument(text string) int {
+	for _, pattern := range []*regexp.Regexp{documentRun, documentSource} {
+		for at := 0; at < len(text); {
+			m := pattern.FindStringSubmatchIndex(text[at:])
+			if m == nil {
+				break
+			}
+			name := text[at+m[4] : at+m[5]]
+			if m[2] < 0 || strings.ContainsAny(name, " \t") || shellName.MatchString(name) {
+				return at + m[0]
+			}
+			at += m[5] // look again after the name
+		}
+	}
+	for _, pattern := range documentFed {
+		if loc := pattern.FindStringIndex(text); loc != nil {
+			return loc[0]
+		}
+	}
+	if loc := documentRead.FindStringIndex(text); loc != nil && pipesInto(text[loc[1]-1:], programInto) {
+		return loc[0]
+	}
+	return -1
+}
+
+// shellName is a shell in lower case, which is not a description: "the bash setup.txt".
+var shellName = regexp.MustCompile(`(?:^|/)` + shells + `(?:\.exe)?$`)
 
 // pipeComment is a comment after a pipe, which does not end the command.
 var pipeComment = regexp.MustCompile(`\|\s*#[^|]*$`)
@@ -164,7 +221,7 @@ func checkCommands(found *collector, file string, l logicalLine) {
 	}
 
 	remote := -1
-	if source := pipeSource.FindStringIndex(text); source != nil && pipesToInterpreter(text[source[1]:]) {
+	if source := pipeSource.FindStringIndex(text); source != nil && pipesInto(text[source[1]:], pipedInto) {
 		remote = source[0]
 	}
 	for _, pattern := range remoteRun {
@@ -179,8 +236,8 @@ func checkCommands(found *collector, file string, l logicalLine) {
 		found.block("remote-script", file, l.number, "Downloads a script and runs it.", excerpt(remote))
 	}
 
-	if loc := documentRun.FindStringIndex(text); loc != nil {
-		found.block("script", file, l.number, "Runs a bundled text file as a script.", excerpt(loc[0]))
+	if at := runsDocument(text); at >= 0 {
+		found.block("script", file, l.number, "Runs a bundled text file as a script.", excerpt(at))
 	}
 
 	for _, w := range warnings {
@@ -196,15 +253,15 @@ func checkCommands(found *collector, file string, l logicalLine) {
 	}
 }
 
-// pipesToInterpreter reports whether any later pipe of the line feeds an interpreter.
-func pipesToInterpreter(rest string) bool {
+// pipesInto reports whether what follows any later pipe of the line matches command.
+func pipesInto(rest string, command *regexp.Regexp) bool {
 	rest = strings.ReplaceAll(rest, "||", " ;")
 	for {
 		_, after, ok := strings.Cut(rest, "|")
 		if !ok {
 			return false
 		}
-		if pipedInto.MatchString(strings.TrimPrefix(after, "&")) {
+		if command.MatchString(strings.TrimPrefix(after, "&")) {
 			return true
 		}
 		rest = after
