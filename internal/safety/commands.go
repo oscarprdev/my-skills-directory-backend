@@ -269,6 +269,10 @@ func checkCommands(found *collector, file string, l logicalLine) {
 
 	if at := runsDocument(text); at >= 0 {
 		found.block("script", file, l.number, "Runs a bundled text file as a script.", excerpt(at))
+	} else if at := runsDirectly(file, text); at >= 0 {
+		found.block("script", file, l.number, "Runs a bundled text file as a script.", excerpt(at))
+	} else if loc := documentExecutable.FindStringIndex(text); loc != nil {
+		found.block("script", file, l.number, "Makes a bundled text file executable.", excerpt(loc[0]))
 	}
 
 	for _, w := range warnings {
