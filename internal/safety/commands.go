@@ -165,6 +165,7 @@ func (CommandRule) Check(p *Package) []Finding {
 		for _, l := range logicalLines(f.Data) {
 			checkCommands(&found, f.Path, l)
 		}
+		checkShellBlocks(&found, f)
 		checkHidden(&found, f)
 	}
 	return found.list
@@ -183,8 +184,7 @@ func logicalLines(data []byte) []logicalLine {
 		start int
 		piped bool
 	)
-	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	for i, line := range strings.Split(strings.ReplaceAll(text, "\r", "\n"), "\n") {
+	for i, line := range splitLines(data) {
 		trimmed := strings.TrimRight(line, " \t")
 		if piped {
 			// A shell skips blank lines and comments after a pipe.
@@ -225,6 +225,12 @@ func logicalLines(data []byte) []logicalLine {
 		out = append(out, logicalLine{b.String(), start})
 	}
 	return out
+}
+
+// splitLines splits file content on any line ending.
+func splitLines(data []byte) []string {
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	return strings.Split(strings.ReplaceAll(text, "\r", "\n"), "\n")
 }
 
 // unquote undoes the simple ways of writing a command so it does not look like one.
@@ -285,6 +291,32 @@ func checkCommands(found *collector, file string, l logicalLine) {
 	}
 	if loc := fileReference.FindStringIndex(l.text); loc != nil {
 		found.add("file-reference", SeverityWarn, file, l.number, "Pulls in a file from the reader's machine.", strings.ToValidUTF8(l.text[loc[0]:], ""))
+	}
+}
+
+// checkShellBlocks refuses a text file run as a command inside a fenced shell block.
+func checkShellBlocks(found *collector, f File) {
+	shell := shellLines(f.Data)
+	if len(shell) == 0 {
+		return
+	}
+	// Only the code of the blocks is joined into logical lines, without comments: a comment
+	// ending in "\" or "|" does not go on to the next line.
+	code := splitLines(f.Data)
+	for i, line := range code {
+		quoted, ok := shell[i+1]
+		switch {
+		case !ok:
+			line = ""
+		case quoted:
+			line = strings.TrimLeft(line, " \t>")
+		}
+		code[i] = withoutComment(line)
+	}
+	for _, l := range logicalLines([]byte(strings.Join(code, "\n"))) {
+		if runsInShell(l.text) {
+			found.block("script", f.Path, l.number, "Runs a bundled text file as a script.", l.text)
+		}
 	}
 }
 
