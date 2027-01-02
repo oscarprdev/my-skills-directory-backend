@@ -13,6 +13,7 @@ import (
 	"github.com/oscarprdev/my-skills-directory-backend/internal/catalog"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/skills"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
 // importMeta is what the user chooses while importing, whatever the source.
@@ -52,7 +53,11 @@ func (s *server) importFromGitHub(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
-	fetched, err := s.Importer.Fetch(ctx, req.URL, tmp)
+	source := s.PublicImporter
+	if workspaceOf(r).IsOwner {
+		source = s.Importer
+	}
+	fetched, err := source.Fetch(ctx, req.URL, tmp)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -124,18 +129,27 @@ func (s *server) publishImport(w http.ResponseWriter, r *http.Request, dir, fold
 		return
 	}
 
-	if err := ws.Skills.Publish(name, dir, meta.Overwrite); err != nil {
-		writeError(w, err)
-		return
-	}
-	if _, err := ws.Catalog.Set(name, catalog.Entry{Category: meta.Category}); err != nil {
-		writeError(w, err)
-		return
-	}
-	d, err := ws.Skills.Get(name)
+	out, err := s.saveImport(sessionOf(r).UserID, ws, name, dir, meta)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toResponse(ws, d.Skill))
+	writeJSON(w, http.StatusCreated, out)
+}
+
+// saveImport writes the skill under its name lock: an overwrite must not change a skill that
+// is being checked for publishing.
+func (s *server) saveImport(userID string, ws *workspace.Workspace, name, dir string, meta importMeta) (skillResponse, error) {
+	defer s.names.lock(name)()
+	if err := ws.Skills.Publish(name, dir, meta.Overwrite); err != nil {
+		return skillResponse{}, err
+	}
+	if _, err := ws.Catalog.Set(name, catalog.Entry{Category: meta.Category}); err != nil {
+		return skillResponse{}, err
+	}
+	d, err := ws.Skills.Get(name)
+	if err != nil {
+		return skillResponse{}, err
+	}
+	return s.toResponse(userID, ws, d.Skill), nil
 }

@@ -51,7 +51,10 @@ type Open struct{}
 func (Open) Config() *Config { return nil }
 
 // Verify accepts anyone.
-func (Open) Verify(context.Context, string) (*Session, error) { return &Session{Name: "anyone"}, nil }
+func (Open) Verify(context.Context, string) (*Session, error) {
+	// A fixed identity, so publishing works in local development too.
+	return &Session{UserID: "local", Name: "Local user"}, nil
+}
 
 // Manager checks tokens against Auth Manager's get-session endpoint and
 // remembers the answers for a short while, so a busy editor doesn't call it
@@ -201,15 +204,11 @@ func Authenticate(v Verifier, r *http.Request) (*Session, int, string) {
 	}
 }
 
-// BearerToken takes the token from the Authorization header or, for GET
-// requests only, from ?token=: the browser loads PDFs and images itself and
-// cannot add headers to those requests.
+// BearerToken takes the token from the Authorization header only. A token in a URL ends up in
+// logs and history, so it is never accepted there.
 func BearerToken(r *http.Request) string {
 	if h := r.Header.Get("Authorization"); len(h) > 7 && strings.EqualFold(h[:7], "bearer ") {
 		return strings.TrimSpace(h[7:])
-	}
-	if r.Method == http.MethodGet {
-		return r.URL.Query().Get("token")
 	}
 	return ""
 }

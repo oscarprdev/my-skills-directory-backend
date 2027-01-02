@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"mime"
 	"net/http"
+	"path"
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/fsutil"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/importer"
@@ -13,6 +15,7 @@ import (
 
 type errorBody struct {
 	Error string `json:"error"`
+	Code  string `json:"code,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -21,6 +24,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("encode response: %v", err)
 	}
+}
+
+// writeCoded is writeMessage with a code clients can act on.
+func writeCoded(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, errorBody{Error: msg, Code: code})
 }
 
 func writeMessage(w http.ResponseWriter, status int, msg string) {
@@ -49,6 +57,20 @@ func writeError(w http.ResponseWriter, err error) {
 		log.Printf("internal error: %v", err)
 		writeMessage(w, http.StatusInternalServerError, "internal error")
 	}
+}
+
+// writeRawFile serves a skill file, which anyone may have written. The type never comes from the
+// extension and the headers keep a browser from running the content on this origin.
+func writeRawFile(w http.ResponseWriter, filePath string, data []byte) {
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": path.Base(filePath)})
+	if disposition == "" {
+		disposition = "attachment"
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/plain; charset=utf-8")
+	h.Set("Content-Disposition", disposition)
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Write(data)
 }
 
 func decodeJSON(r *http.Request, v any) error {

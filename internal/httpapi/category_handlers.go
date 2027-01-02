@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -14,10 +15,11 @@ import (
 )
 
 type categoryResponse struct {
-	Name    string           `json:"name"`
-	Count   int              `json:"count"`
-	Skills  []string         `json:"skills"`
-	Install install.Commands `json:"install"`
+	Name             string           `json:"name"`
+	Count            int              `json:"count"`
+	Skills           []string         `json:"skills"`
+	Install          install.Commands `json:"install"`
+	InstallExpiresAt *time.Time       `json:"installExpiresAt"`
 }
 
 // skillsByCategory maps each category to the names of its skills, in name order.
@@ -44,12 +46,15 @@ func (s *server) listCategories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := make([]categoryResponse, 0, len(groups))
+	expires := ws.Installer.Expires()
 	for name, names := range groups {
 		out = append(out, categoryResponse{
 			Name:    name,
 			Count:   len(names),
 			Skills:  names,
 			Install: ws.Installer.CategoryCommands(name),
+
+			InstallExpiresAt: expires,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

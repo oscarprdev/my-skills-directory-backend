@@ -8,8 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/oscarprdev/my-skills-directory-backend/internal/auth"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/links"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/published"
+	"github.com/oscarprdev/my-skills-directory-backend/internal/safety"
 	"github.com/oscarprdev/my-skills-directory-backend/internal/workspace"
 )
 
@@ -35,16 +39,27 @@ func seedSkills(t *testing.T) string {
 
 func testDeps(t *testing.T, root string) Deps {
 	t.Helper()
+	signer, err := links.NewSigner("", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := published.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	return Deps{
-		Workspaces:    workspace.NewSingle(testWorkspace(t, root, "http://skills.test")),
+		Published:     store,
+		Checker:       safety.NewChecker(safety.DefaultRules()...),
+		Workspaces:    workspace.NewSingle(testWorkspace(t, root, "http://skills.test", signer)),
 		Auth:          auth.Open{},
+		Links:         signer,
 		AllowedOrigin: "http://localhost:3000",
 	}
 }
 
-func testWorkspace(t *testing.T, root, publicURL string) *workspace.Workspace {
+func testWorkspace(t *testing.T, root, publicURL string, signer *links.Signer) *workspace.Workspace {
 	t.Helper()
-	ws, err := workspace.Open(root, filepath.Join(root, ".catalog.json"), publicURL)
+	ws, err := workspace.Open(root, filepath.Join(root, ".catalog.json"), publicURL, signer)
 	if err != nil {
 		t.Fatal(err)
 	}

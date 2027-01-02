@@ -32,6 +32,8 @@ type GitHubSource struct {
 	client  *http.Client
 	apiBase string
 	token   string
+	// publicOnly refuses private repositories, so the token only raises the rate limit.
+	publicOnly bool
 }
 
 // NewGitHubSource returns a source. The token is optional: it raises the rate limit and unlocks private repositories.
@@ -41,6 +43,14 @@ func NewGitHubSource(token string) *GitHubSource {
 		apiBase: "https://api.github.com",
 		token:   strings.TrimSpace(token),
 	}
+}
+
+// NewPublicGitHubSource returns a source for people who must not see what the token can see:
+// it imports from public repositories only.
+func NewPublicGitHubSource(token string) *GitHubSource {
+	g := NewGitHubSource(token)
+	g.publicOnly = true
+	return g
 }
 
 // location is a parsed GitHub URL: a repository plus the ways its path can split into branch and folder.
@@ -61,6 +71,10 @@ func parseGitHubURL(raw string) (location, error) {
 	}
 	var parts []string
 	for _, p := range strings.Split(u.Path, "/") {
+		// A dot segment could walk the API path from this repository to another one.
+		if p == "." || p == ".." {
+			return location{}, ErrInvalidURL
+		}
 		if p != "" {
 			parts = append(parts, p)
 		}
@@ -115,6 +129,12 @@ func (g *GitHubSource) Fetch(ctx context.Context, rawURL, dest string) (Result, 
 	loc, err := parseGitHubURL(rawURL)
 	if err != nil {
 		return Result{}, err
+	}
+
+	if g.publicOnly {
+		if err := g.requirePublic(ctx, loc); err != nil {
+			return Result{}, err
+		}
 	}
 
 	var (
@@ -213,6 +233,22 @@ func fileMode(rel string) os.FileMode {
 		return 0o755
 	}
 	return 0o644
+}
+
+// requirePublic answers ErrRemoteNotFound unless GitHub says the repository is not private.
+func (g *GitHubSource) requirePublic(ctx context.Context, loc location) error {
+	endpoint := g.apiBase + "/repos/" + url.PathEscape(loc.owner) + "/" + url.PathEscape(loc.repo)
+	body, err := g.get(ctx, endpoint, true, 1<<20)
+	if err != nil {
+		return err
+	}
+	var repo struct {
+		Private *bool `json:"private"`
+	}
+	if err := json.Unmarshal(body, &repo); err != nil || repo.Private == nil || *repo.Private {
+		return ErrRemoteNotFound
+	}
+	return nil
 }
 
 // list returns the entries of a folder. It reports ErrNotFolder when dir is a file.
